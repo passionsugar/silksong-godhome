@@ -4,7 +4,7 @@ using HutongGames.PlayMaker;
 
 namespace Godhome;
 
-/// <summary>Block player input while this scene state owns the intro animation.</summary>
+/// <summary>[Godhome] Boss 开场演出持有动作期间锁住玩家输入，离开该状态时交还。</summary>
 internal sealed class ArenaIntroInput : FsmStateAction
 {
     private static readonly HashSet<ArenaIntroInput> held = new();
@@ -14,14 +14,14 @@ internal sealed class ArenaIntroInput : FsmStateAction
 
     public override void OnEnter()
     {
-        // Old scenes can advance one last state while their replacement is loading.
+        // 转场期间旧场景的 FSM 还能再走一步，只在当前战场接管输入。
         if (fight == generation && HeroController.SilentInstance is HeroController current && current != null)
         {
             hero = current;
             hero.AddInputBlocker(this);
             held.Add(this);
         }
-        // FINISHED transitions still depend only on the original animation actions.
+        // 由原来的动画动作决定何时发 FINISHED，输入锁随状态一起释放。
         Finish();
     }
 
@@ -37,7 +37,7 @@ internal sealed class ArenaIntroInput : FsmStateAction
 
     internal static void ReleaseAll()
     {
-        // An abandoned fight can be cleared before its scene runs OnExit.
+        // 放弃战斗时可能先清理场地，之后旧状态才收到 OnExit。
         generation++;
         foreach (var action in held.ToArray())
         {

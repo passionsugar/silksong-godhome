@@ -8,7 +8,7 @@ using UnityEngine.ResourceManagement.ResourceProviders;
 
 namespace Godhome;
 
-// Presentation for the HK1 seat. The fallback Silksong bench runs its own Eva Heal FSM.
+/// <summary>[Godhome] 给前作温泉长椅补风灵谣的光效与音效，本作长椅由自己的 Eva Heal 播放。</summary>
 internal sealed class SylphsongEffects : MonoBehaviour
 {
     private AsyncOperationHandle<GameObject> glowAsset;
@@ -35,7 +35,7 @@ internal sealed class SylphsongEffects : MonoBehaviour
         }
         catch (Exception e)
         {
-            GodhomePlugin.Log.LogWarning($"[Godhome] Sylphsong asset {path}: {e.Message}");
+            GodhomePlugin.Log.LogWarning($"[Godhome] 风灵谣资源加载失败 / Sylphsong asset {path}: {e.Message}");
         }
         return default;
     }
@@ -46,6 +46,10 @@ internal sealed class SylphsongEffects : MonoBehaviour
         {
             var effect = Instantiate(glowAsset.Result, hero.position + Vector3.down * 0.367685f, Quaternion.identity, transform);
             glow = effect.GetComponent<PlayMakerFSM>();
+            if (glow == null)
+            {
+                Destroy(effect);
+            }
         }
         if (soundAsset.IsValid() && soundAsset.IsDone && soundAsset.Status == AsyncOperationStatus.Succeeded)
         {
@@ -57,6 +61,8 @@ internal sealed class SylphsongEffects : MonoBehaviour
     {
         if (glow != null)
         {
+            // 光效是自己 Instantiate 的。给淡出动作留出时间，之后收回这一轮的实例。
+            Destroy(glow.gameObject, 1f);
             glow.SendEvent(full ? "MAX" : "STOP");
             glow = null;
         }
@@ -64,7 +70,13 @@ internal sealed class SylphsongEffects : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (glowAsset.IsValid()) Addressables.Release(glowAsset);
-        if (soundAsset.IsValid()) Addressables.Release(soundAsset);
+        if (glowAsset.IsValid())
+        {
+            Addressables.Release(glowAsset);
+        }
+        if (soundAsset.IsValid())
+        {
+            Addressables.Release(soundAsset);
+        }
     }
 }

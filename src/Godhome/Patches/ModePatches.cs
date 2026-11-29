@@ -90,9 +90,7 @@ internal static class ArenaEntryMotionPatch
         {
             return;
         }
-        // This is a standing arena entrance, even when the previous exit was
-        // crossed sprinting. The native finish otherwise waits for a continuing
-        // sprint/dash/dive to give control back in the destination.
+        // 战场入口是站立入场。若上一场冲刺或下砸过门，原版会等动作结束才交还操作，故在这里清掉跨场移动状态。
         __instance.ResetSceneExitedStates();
         if (__instance.enterWithoutInput && !__instance.controlReqlinquished && __instance.HasAnimationControl
             && !__instance.IsInputBlocked() && !__instance.cState.isInCutsceneMovement)

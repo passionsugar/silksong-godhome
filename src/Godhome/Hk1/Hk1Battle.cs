@@ -611,8 +611,7 @@ internal static class Hk1Battle
     {
         if (ev == EvOut)
         {
-            // Replace only this instance's room cue. The final and statue
-            // sequences keep their original sound actions.
+            // 只换当前转场实例的房间提示音，最终战和雕像回程各自保留原来的声音动作。
             PlayAudioEvent? cue = MainOf(go)?.Fsm.GetState("Out")?.Actions.OfType<PlayAudioEvent>()
                 .FirstOrDefault(a => a.audioClip?.Value is AudioClip clip && clip.name == RoomChime);
             if (cue != null && PlayRoomChime(go.scene, cue))
@@ -648,8 +647,7 @@ internal static class Hk1Battle
         go = null;
     }
 
-    // A defeated boss with its own exit cutscene can bypass Out.
-    // A source on the persistent runner lets the tail ring into the next scene.
+    // 部分 Boss 的退场演出会跳过 Out；把声源挂到跨场协程的宿主上，铃声才能播完。
     internal static bool PlayRoomChime(Scene scene, PlayAudioEvent? cue = null)
     {
         try
@@ -668,13 +666,12 @@ internal static class Hk1Battle
             }
             if (roomClip == null)
             {
-                // The loaded transition prefab holds the clip even when its Out
-                // state has never run (e.g. a boss that starts its own scene load).
+                // 即便 Boss 自己先发起转场、Out 状态还没跑过，已加载的转场预制体里也有这段音频。
                 roomClip = Resources.FindObjectsOfTypeAll<AudioClip>().FirstOrDefault(c => c != null && c.name == RoomChime);
             }
             if (roomClip == null)
             {
-                GodhomePlugin.Log.LogWarning($"[Godhome] Room chime unavailable in {scene.name}: {RoomChime} was not loaded");
+                GodhomePlugin.Log.LogWarning($"[Godhome] 转场铃声无法播放 / room chime unavailable in {scene.name}: {RoomChime} was not loaded");
                 return false;
             }
             if (roomSource == null)
@@ -682,7 +679,7 @@ internal static class Hk1Battle
                 AudioSource prefab = GlobalSettings.Audio.Default2DAudioSourcePrefab;
                 if (prefab == null)
                 {
-                    GodhomePlugin.Log.LogWarning($"[Godhome] Room chime unavailable in {scene.name}: no 2D audio source prefab");
+                    GodhomePlugin.Log.LogWarning($"[Godhome] 转场铃声无法播放 / room chime unavailable in {scene.name}: no 2D audio source prefab");
                     return false;
                 }
                 roomSource = Run().gameObject.AddComponent<AudioSource>();
@@ -693,12 +690,12 @@ internal static class Hk1Battle
             roomSource.pitch = cue == null ? 1f : UnityEngine.Random.Range(cue.pitchMin.Value, cue.pitchMax.Value);
             roomSource.PlayOneShot(roomClip, cue?.volume.Value ?? 1f);
             lastChimeScene = scene.handle;
-            GodhomePlugin.Log.LogInfo($"[Godhome] Room chime: {scene.name} / {roomClip.name}");
+            GodhomePlugin.Log.LogInfo($"[Godhome] 播放转场铃声 / room chime: {scene.name} / {roomClip.name}");
             return true;
         }
         catch (Exception e)
         {
-            GodhomePlugin.Log.LogWarning($"[Godhome] Room chime unavailable: {e.GetBaseException().Message}");
+            GodhomePlugin.Log.LogWarning($"[Godhome] 转场铃声无法播放 / room chime unavailable: {e.GetBaseException().Message}");
             return false;
         }
     }

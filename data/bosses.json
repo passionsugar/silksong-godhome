@@ -1876,6 +1876,9 @@
         "scene": "Ward_02"
       },
       "arena": {
+        "clearPersistent": [
+          "Pipe_Vent_Hatch"
+        ],
         "$comment": "原版 Boss Scene::Control 进场后先打尸壳：First Slasher（1 只）→ P2（Slasher 1 + Slammer 1），清完才进 P3、Boss Phase 1 给 Conductor Boss 发 WAKE。神居版改跳转（重打走的 Encountered Start、初见走的 Boss Title，FINISHED 都直接到 P3 Pause），跳过这段前置尸壳；P3 数尸壳用的 Husks 子物体数这时本来就是 4。Boss 出场后的尸壳阶段（Twin Slammers、Enemy Phase）是 Boss 自己的阶段，不动。判胜在 Boss Scene::Control 的 Death Explode（Boss 爆开）：原版之后进 Silk Heart，要玩家捡起丝之心才到 Battle End，0.9.0 冒烟测试判胜写在 Battle End，Boss 打死了也一直没判胜。",
         "door": [
           44.0,

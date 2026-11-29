@@ -83,18 +83,22 @@ internal static class StatueCarver
     private static int sessOk, sessFailed, sessRounds, sessLoaded;
     private static float sessStart;
     private static string? diskDirectory;
+    private static Task? diskWrite;
 
     /// <summary>一次搭建开始雕（可能分几轮调 CarveAll）。</summary>
     internal static void BeginSession()
     {
         sessOk = sessFailed = sessRounds = sessLoaded = 0;
         sessStart = Time.realtimeSinceStartup;
-        if (cacheDark != Dark) ReleaseAll();
+        if (cacheDark != Dark)
+        {
+            ReleaseAll();
+        }
         cacheDark = Dark;
         try
         {
             diskDirectory = StatueDiskCache.DirectoryFor(BepInEx.Paths.CachePath,
-                Application.buildGUID + "/" + Application.version + "/" + QualitySettings.activeColorSpace, cacheDark);
+                GodhomePlugin.Version + "/" + Application.buildGUID + "/" + Application.version + "/" + QualitySettings.activeColorSpace, cacheDark);
         }
         catch (Exception e)
         {
@@ -120,15 +124,24 @@ internal static class StatueCarver
     internal static IEnumerator Restore(string[] keys, Func<bool> alive, Action<string> restored)
     {
         string? dir = diskDirectory;
-        if (keys.Length == 0 || dir == null) yield break;
-        // Bound decoded pixels in flight; a room can contain fifty distinct forms.
+        if (keys.Length == 0 || dir == null)
+        {
+            yield break;
+        }
+        // 一屋有近五十种形态，分批读回以限制尚未上传到显卡的像素占用。
         const int batchSize = 8;
         for (int i = 0; i < keys.Length && alive(); i += batchSize)
         {
             var batch = new ArraySegment<string>(keys, i, Math.Min(batchSize, keys.Length - i));
             var read = Task.Run(() => StatueDiskCache.Read(dir, batch));
-            while (!read.IsCompleted && alive()) yield return null;
-            if (!alive()) yield break;
+            while (!read.IsCompleted && alive())
+            {
+                yield return null;
+            }
+            if (!alive())
+            {
+                yield break;
+            }
             if (read.IsFaulted)
             {
                 StatueDiskCache.Warn(read.Exception!.GetBaseException());
@@ -137,7 +150,10 @@ internal static class StatueCarver
             float frameStart = Time.realtimeSinceStartup;
             foreach (var pair in read.Result)
             {
-                if (!alive()) yield break;
+                if (!alive())
+                {
+                    yield break;
+                }
                 try
                 {
                     if (Get(pair.Key) == null)
@@ -146,8 +162,14 @@ internal static class StatueCarver
                         sessLoaded++;
                     }
                 }
-                catch (Exception e) { StatueDiskCache.Warn(e); }
-                if (Get(pair.Key) != null) restored(pair.Key);
+                catch (Exception e)
+                {
+                    StatueDiskCache.Warn(e);
+                }
+                if (Get(pair.Key) != null)
+                {
+                    restored(pair.Key);
+                }
                 if (Time.realtimeSinceStartup - frameStart >= 0.004f)
                 {
                     yield return null;
@@ -187,6 +209,11 @@ internal static class StatueCarver
             float frameBudget = onCarved != null ? 0.004f : 0.012f;
             foreach (Source src in todo)
             {
+                // 慢盘上让协程等上一张写完；主线程继续跑，后台最多持有一张待写的像素。
+                while (diskWrite is { IsCompleted: false } && alive())
+                {
+                    yield return null;
+                }
                 if (!alive())
                 {
                     break;
@@ -382,7 +409,11 @@ internal static class StatueCarver
         float ox = Pad - b.min.x * ppu - x0, oy = Pad - b.min.y * ppu - y0;
         var image = new StatuePixels(tw, th, ox / tw, oy / th, ppu, rgba);
         Sprite sprite = CreateSprite(src.Key, image);
-        if (diskDirectory != null) StatueDiskCache.QueueWrite(diskDirectory, src.Key, image);
+        if (diskDirectory is string dir)
+        {
+            string key = src.Key;
+            diskWrite = Task.Run(() => StatueDiskCache.Write(dir, key, image));
+        }
         return sprite;
     }
 

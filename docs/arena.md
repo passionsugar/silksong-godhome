@@ -54,6 +54,7 @@
 - `dontWalkOutOfDoor = true`：站在门口，不播“从门里走出来”。`alwaysEnterRight` / `alwaysEnterLeft` 按表里的朝向。
 - 子物体 `HazardRespawnMarker`：危险复活点（掉进尖刺、酸池后回到门口）。
 - 位置 = 表里的 `arena.door`。门型入口只用 x 和“往下找地面”（`FindGroundPoint`），所以 y 写在地面上方一点就行；不能写在墙里。
+- `arena.clearPersistent` 可列出入口场景内要清除的持久布尔记录 ID。例如失缚怨魂在宿主场景 `Ward_02` 清除 `Pipe_Vent_Hatch`，避免舱门在 Start 里读回已打开的状态。离场随快照还原。
 - `arena.playerBounds` 可填世界坐标 `[左, 下, 右, 上]`。在入口场景的左、右、上边界设置只挡玩家的实体碰撞，底部保留场景原有地形和危险区。远野兽蝇与第四圣咏团共用同一段岩浆浮台，两场均采用兽蝇原版 Arena Range 的边界。
 
 #### 双苔母的入场点（0.10.5）

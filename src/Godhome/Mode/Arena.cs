@@ -34,6 +34,8 @@ internal static class Arena
     /// <summary>附加场景 Boss：人进场后最多等多久 Boss 场景加载（建好场地控制器）。</summary>
     private const float ControllerWait = 12f;
 
+    private static readonly AccessTools.FieldRef<HealthManager, int> InitialHp = AccessTools.FieldRefAccess<HealthManager, int>("initHp");
+
     private const int TerrainLayer = 8;
     private const string ControllerName = "Godhome Boss Scene Controller";
 
@@ -232,8 +234,7 @@ internal static class Arena
                 GodhomePlugin.Log.LogError($"[Godhome] 场地准备出错 / arena prepare error ({b.Id}, {scene.name}, {what}): {e}");
             }
         }
-        // sceneLoaded precedes Start. Native Init states (including secondary FSMs) now
-        // derive their thresholds from the encounter HP, even on initially inactive bosses.
+        // sceneLoaded 早于 Start。先设开场血量，主、副 FSM 在 Init 里就能按新血量计算血线，尚未激活的 Boss 也一样。
         if (scene.name == b.Scene && b.Arena.StartingHealth.Count > 0)
         {
             Step("boss HP", () => ApplyStartingHealth(b, roots));
@@ -263,10 +264,7 @@ internal static class Arena
     {
         var targets = b.Arena.StartingHealth;
         var found = new HashSet<string>();
-        // Awake caches hp for RefillHP. Some scene objects have already awakened, while
-        // inactive ones will cache the new hp themselves when the battle activates them.
-        FieldInfo initialHp = typeof(HealthManager).GetField("initHp", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
-            ?? throw new MissingFieldException(nameof(HealthManager), "initHp");
+        // 已激活的物体在 Awake 里记下了 RefillHP 要用的初始血量；两处一起改，回满时才和进场一致。
         foreach (GameObject root in roots)
         {
             foreach (HealthManager hm in root.GetComponentsInChildren<HealthManager>(true))
@@ -274,7 +272,7 @@ internal static class Arena
                 string name = CleanName(hm.gameObject.name);
                 if (targets.TryGetValue(name, out int hp))
                 {
-                    initialHp.SetValue(hm, hp);
+                    InitialHp(hm) = hp;
                     hm.hp = hp;
                     found.Add(name);
                 }
@@ -282,7 +280,7 @@ internal static class Arena
         }
         if (found.Count != targets.Count)
         {
-            throw new InvalidOperationException($"missing HP targets: {string.Join(", ", targets.Keys.Except(found))}");
+            throw new InvalidOperationException($"找不到配置的生命组件 / missing HP targets: {string.Join(", ", targets.Keys.Except(found))}");
         }
     }
 
@@ -327,7 +325,7 @@ internal static class Arena
         float half = thickness / 2f;
         void AddWall(string side, Vector2 center, Vector2 size)
         {
-            // This layer collides with Hornet's body and is outside enemy terrain casts.
+            // 这一层与大黄蜂本体碰撞，敌人的地形探测不会把它当墙。
             var wall = new GameObject("Godhome Player Boundary " + side) { layer = (int)GlobalEnums.PhysLayers.HERO_DETECTOR };
             SceneManager.MoveGameObjectToScene(wall, scene);
             wall.transform.position = center;
@@ -702,16 +700,16 @@ internal static class Arena
     {
         if (state == null)
         {
-            return Bad($"no HP check state '{p.State}'");
+            return Bad($"找不到血线检查状态 / no HP check state '{p.State}'");
         }
         CompareHP? check = state.Actions.OfType<CompareHP>().SingleOrDefault(a => a.Enabled);
         if (check?.integer2 == null)
         {
-            return Bad("expected a CompareHP threshold");
+            return Bad("需要 CompareHP 血线 / expected a CompareHP threshold");
         }
         if (check.integer2.UseVariable && (p.Name.Length == 0 || check.integer2.Name != p.Name))
         {
-            return Bad($"unexpected CompareHP threshold variable '{check.integer2.Name}'");
+            return Bad($"血线比较变量不匹配 / unexpected CompareHP threshold variable '{check.integer2.Name}'");
         }
         if (p.HealAmount is int amount)
         {
@@ -720,12 +718,12 @@ internal static class Arena
             if (heal?.parameters is not { Length: 2 } args
                 || args.Any(v => v == null || v.useVariable || v.Type != VariableType.Int))
             {
-                return Bad("expected AddHP(amount, cap) with literal integers");
+                return Bad("需要带整数回复量和上限的 AddHP / expected AddHP(amount, cap) with literal integers");
             }
             args[0].intValue = amount;
             args[1].intValue = p.HpThreshold;
         }
-        // Replace this comparison's operand. Init can still write to the original FSM variable.
+        // 只替换这次比较的操作数，Init 后续写入原 FSM 变量时仍可供其他招式使用。
         check.integer2 = new FsmInt(p.HpThreshold);
         return "ok";
     }
@@ -831,7 +829,7 @@ internal static class Arena
                     FsmState? target = f.GetState(stateName);
                     if (target == null)
                     {
-                        return Bad($"no intro state '{stateName}'");
+                        return Bad($"找不到开场状态 / no intro state '{stateName}'");
                     }
                     if (!target.Actions.Any(a => a is ArenaIntroInput))
                     {
@@ -1211,8 +1209,7 @@ internal static class Arena
         return true;
     }
 
-    // AcceptInput can return early while the hero is still being positioned.
-    // Check again after entry, including when an intro releases its own control.
+    // 玩家还在进场定位时 AcceptInput 会提前返回；进场及开场演出交还控制后再检查一次。
     private static IEnumerator RestoreEntryInput(GameManager gm, HeroController hero, Func<bool> same)
     {
         float entryTime = 0f, readyTime = 0f, inputOffTime = 0f;
@@ -1245,7 +1242,7 @@ internal static class Arena
             if (inputOffTime >= 0.1f)
             {
                 hero.AcceptInput();
-                GodhomePlugin.Log.LogInfo($"[Godhome] Restored arena entry input in {gm.GetSceneNameString()}");
+                GodhomePlugin.Log.LogInfo($"[Godhome] 恢复战场入场操作 / restored arena entry input in {gm.GetSceneNameString()}");
                 yield break;
             }
         }

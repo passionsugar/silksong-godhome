@@ -20,8 +20,7 @@ namespace Godhome;
 /// </summary>
 internal static class Hk1Hall
 {
-    // Keep station names stable for challenge returns and existing records. The
-    // numbers in the copied stations' names are historical, not coordinates.
+    // 回程门和已有记录都按雕像名查找。复制展位名字里的数字沿用旧名，与现在的坐标无关。
     private static readonly string[] Lower =
     {
         "Gruz", "Vengefly", "Mawlek", "FalseKnight", "Hornet", "MegaMossCharger", "Flukemarm", "MantisLords", "Oblobbles",
@@ -36,8 +35,7 @@ internal static class Hk1Hall
         "ElderHu", "Nailmasters", "Godhome_U155", "Paintmaster", "Sly", "HollowKnight", "Grimm", "Godhome_U202", "Zote", "Radiance",
     };
 
-    // level470: continuous walkable galleries at y=5 and y=35, between the
-    // stair openings and the gates. Keep the end stations inside the galleries.
+    // level470 的两层通道分别在 y=5 和 35。两端展位要避开楼梯缺口和场景门。
     private const float FirstX = 28f;
     private const float Spacing = 8.25f;
     private const float FloorSeparation = 30f;
@@ -266,7 +264,7 @@ internal static class Hk1Hall
         }
         Note = $"前作手办屋 / hk1 hall: 雕像 / statues {n}，拉杆 / levers {levers}，已有石像 / carved art {art}";
         GodhomePlugin.Log.LogInfo($"[Godhome] {Note}{(noArt.Count > 0 ? "；还要雕 / to carve: " + string.Join(", ", noArt) : "")}");
-        // A previous visit can end while the third lever variant is still being prepared.
+        // 上次可能在拉杆的第三个形态准备好之前就离开，进屋时要补齐。
         Carving = noArt.Count > 0 || slots.Values.Any(s =>
             s.Def.Variants.Any(v => Sanctum.CarvedStatue(v) == null));
     }
@@ -281,7 +279,7 @@ internal static class Hk1Hall
             {
                 if (!row[i].StartsWith("Godhome_", StringComparison.Ordinal))
                 {
-                    GodhomePlugin.Log.LogWarning($"[Godhome] Missing workshop station {name}");
+                    GodhomePlugin.Log.LogWarning($"[Godhome] 手办屋缺少展位 / missing workshop station {name}");
                     continue;
                 }
                 st = Object.Instantiate(template, position, Quaternion.identity);
@@ -293,8 +291,7 @@ internal static class Hk1Hall
                 st.dreamReturnGate.name = Hk1Lobby.ReturnGatePrefix + name;
                 stations.Add(name, st);
             }
-            // Zote lived under a scaled, gated scenery group. Move the whole
-            // station, including its Inspect trigger, lever and return gate.
+            // 前作的左特雕像挂在缩放过、受门禁控制的布景下；连同 Inspect、拉杆和回程门整座移出。
             st.transform.SetParent(null, false);
             st.transform.SetPositionAndRotation(position, Quaternion.identity);
             st.transform.localScale = Vector3.one;
@@ -313,8 +310,7 @@ internal static class Hk1Hall
         {
             return template;
         }
-        // Some bases have multiple plinths of the same name, others a stretched
-        // plinth or only a placeholder. Keep reward plaques and effects intact.
+        // 前作底座有同名重复、被拉伸或只有占位物的情况；只替换台座，让奖牌和特效继续挂在原处。
         foreach (Transform child in holder)
         {
             if (child.name.StartsWith(Plinth, StringComparison.Ordinal))
@@ -509,8 +505,7 @@ internal static class Hk1Hall
         };
     }
 
-    // The alternate display can be an empty animated GameObject (e.g. Gruz).
-    // Both forms need their own renderer even when HK1 supplied no sprite.
+    // 前作的备用形态有时只有动画节点（如 Gruz）。两种形态各用自己的渲染器，换形时才不会丢画。
     private static SpriteRenderer Dress(GameObject display, SpriteRenderer plinth, Vector3 top, Material? mainMaterial = null)
     {
         SpriteRenderer[] original = display.GetComponentsInChildren<SpriteRenderer>(true);
@@ -616,6 +611,38 @@ internal static class Hk1Hall
             on += s.Glow != null && s.Glow.activeSelf ? 1 : 0;
         }
         GodhomePlugin.Log.LogInfo($"[Godhome] 前作雕像的红光 / hk1 statue glows: {slots.Values.Count(s => s.Glow != null)} 尊有 / statues have one，亮着 / lit {on}");
+    }
+
+    /// <summary>回程 FSM 通常在落地时就打开 Inspect。若漏掉唤醒事件，只补开刚挑战的那尊雕像。</summary>
+    internal static void WatchReturn(string name)
+    {
+        Slot? slot = SlotNamed(name);
+        if (slot?.Statue != null)
+        {
+            ModeController.Instance?.StartCoroutine(InspectWatch(token, slot.Statue.transform.Find("Inspect")));
+        }
+    }
+
+    private static IEnumerator InspectWatch(int t, Transform? inspect)
+    {
+        float deadline = Time.unscaledTime + 6f;
+        while (Alive(t) && inspect != null)
+        {
+            GameManager gm = GameManager.UnsafeInstance;
+            HeroController hero = HeroController.SilentInstance;
+            if (Hk1Lobby.InteractionBlocked || (Time.unscaledTime >= deadline && inspect.gameObject.activeSelf))
+            {
+                yield break;
+            }
+            if (Time.unscaledTime >= deadline && gm != null && !gm.IsInSceneTransition && !gm.IsGamePaused()
+                && hero != null && hero.acceptingInput && hero.CanInteract())
+            {
+                inspect.gameObject.SetActive(true);
+                GodhomePlugin.Log.LogWarning($"[Godhome] 回程后补开雕像交互 / reopened statue inspect region: {inspect.parent.name}");
+                yield break;
+            }
+            yield return null;
+        }
     }
 
     private static bool Alive(int t) => t == token && Hk1Lobby.Active && ModeController.Instance != null && ModeController.Instance.State == LoomState.Lobby

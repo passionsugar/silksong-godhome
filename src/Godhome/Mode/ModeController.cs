@@ -152,11 +152,6 @@ internal sealed class ModeController : MonoBehaviour
     /// <summary>前作神居里在三个房间之间走门（前厅 ↔ 手办屋 ↔ 屋顶）：还在大厅里，到了不存档、不提示。</summary>
     private bool hubWalk;
 
-    /// <summary>有前作时读档进来的本作场景（存档里的复活点，马上转去前厅）：黑幕挡着，不搭圣所。</summary>
-    private Scene hk1EntryScene;
-
-    private bool Hk1EntryShowing => hk1EntryScene.IsValid() && hk1EntryScene.isLoaded;
-
     private void Awake()
     {
         Instance = this;
@@ -289,12 +284,8 @@ internal sealed class ModeController : MonoBehaviour
                 GodhomePlugin.Log.LogInfo($"[Godhome] 休息点：保持原来的长椅房间 / rest stop: keeping the original bench room {scene.name}");
                 return;
             }
-            // 有前作：大厅是前作的神居，这里（存档里的复活点）只是落脚，接管后马上转去前厅。黑幕挡住原来的房间，不搭圣所。
             if (Hk1Lobby.Decide())
             {
-                GodhomePlugin.Log.LogInfo($"[Godhome] 前作神居：{scene.name} 只是落脚，接管后转去前厅 / hk1 godhome: {scene.name} is only the save's spot, going to {Hk1Lobby.Atrium} after attaching");
-                hk1EntryScene = scene;
-                LoomUI.Instance?.Cover(1f, () => Hk1EntryShowing && State is LoomState.Off or LoomState.ToLobby);
                 return;
             }
             Sanctum.Prepare(scene);
@@ -339,8 +330,7 @@ internal sealed class ModeController : MonoBehaviour
                 ReleaseSanctum("title / 标题画面");
             }
             // 首次接管前就回了标题（InMode 还是 false）也要撤掉大厅的黑幕（Codex 审查 v0.6.0 #7）。
-            // 读档时落脚的本作场景已经加载（活动场景还是标题）：它的黑幕留着。
-            if (LoomUI.Instance != null && LoomUI.Instance.CoverAlpha > 0f && !Hk1EntryShowing)
+            if (LoomUI.Instance != null && LoomUI.Instance.CoverAlpha > 0f)
             {
                 LoomUI.Instance.ClearCover();
             }
@@ -358,7 +348,7 @@ internal sealed class ModeController : MonoBehaviour
         {
             Hk1Assets.StartPrepare();
         }
-        if (!GameManager.instance.IsInSceneTransition && !Hk1EntryShowing && !AnyHubLoaded())
+        if (!GameManager.instance.IsInSceneTransition && !AnyHubLoaded())
         {
             Hk1Lobby.Reset();
         }
@@ -649,6 +639,8 @@ internal sealed class ModeController : MonoBehaviour
             heroRecovery.ArmLobby(gm, fightSerial);
             if (Hk1Lobby.Active)
             {
+                // 首屏复活已经结束，后续快照和存档始终从本作长椅开始。
+                GodhomeSave.SetLobbyCheckpoint(gm.playerData);
                 OnHk1Arrive(scene);
             }
             else
@@ -769,7 +761,7 @@ internal sealed class ModeController : MonoBehaviour
             Step("sanctum", () => ReleaseSanctum("mode reset / 模式重置"));
         }
         // 前作神居同理：房间都不在了才放掉前作的场景包，下次进大厅重新决定（Codex 审查）。
-        if (!Hk1EntryShowing && !AnyHubLoaded())
+        if (!AnyHubLoaded())
         {
             Step("hk1 lobby", Hk1Lobby.Reset);
         }
@@ -979,15 +971,19 @@ internal sealed class ModeController : MonoBehaviour
                 GodhomePlugin.Log.LogWarning($"[Godhome] 没有从回程门进来 / did not come back through the return gate: want {want}, came via '{via}'");
             }
         }
-        returnStatue = null;
         if (Hk1Lobby.Active)
         {
             OnHk1Arrive(scene, returningFromFight: true);
+            if (scene == Hk1Lobby.Workshop && returnStatue != null)
+            {
+                Hk1Hall.WatchReturn(returnStatue);
+            }
         }
         else
         {
             StartCoroutine(Sanctum.BuildRoutine(LobbyAlive));
         }
+        returnStatue = null;
         if (restoreFailed)
         {
             ShowNotice(L.Get("ERR_RETURN"), 12f);
@@ -1023,7 +1019,7 @@ internal sealed class ModeController : MonoBehaviour
             {
                 yield break;
             }
-            // Once control is back in the workshop, a stale native black screen can be lifted.
+            // 手办屋已经交还操作，转场留下的黑幕才可以掀开。
             if (room == Hk1Lobby.Workshop && Time.unscaledTime - t0 >= 0.3f
                 && !GameManager.instance.IsInSceneTransition && HeroController.SilentInstance is { acceptingInput: true, controlReqlinquished: false })
             {
@@ -1036,7 +1032,7 @@ internal sealed class ModeController : MonoBehaviour
         if (State == LoomState.Lobby && fightSerial == serial && Hk1Lobby.InHub && fader != null && fader.ActiveStateName == "Scene Fade Out"
             && !gm!.IsInSceneTransition && gm.GetSceneNameString() == room)
         {
-            GodhomePlugin.Log.LogWarning($"[Godhome] Still faded out after entering {room} ({Time.unscaledTime - t0:0.00}s), fading in.");
+            GodhomePlugin.Log.LogWarning($"[Godhome] 入场后黑幕仍未退出，补发淡入 / still faded out after entering {room} ({Time.unscaledTime - t0:0.00}s), fading in.");
             gm.FadeSceneIn();
         }
     }
@@ -1291,14 +1287,18 @@ internal sealed class ModeController : MonoBehaviour
     }
 
     /// <summary>自检用：在休息点直接走去下一场（玩家是从出口走出去，FilterTransition 改道；这里自己发起转场）。</summary>
-    internal void DebugLeaveRest()
+    internal void DebugLeaveRest() => LeaveRest(null);
+
+    private void LeaveRest(GameManager.SceneLoadInfo? redirect)
     {
         if (State != LoomState.Rest || Run == null)
         {
             return;
         }
-        GodhomePlugin.Log.LogInfo($"[Godhome] 自检：离开休息点 / self-test: leaving the rest stop → {Run.Current.Id}");
-        BeginBoss(Run.Current, heal: false, null);
+        PlayerData pd = GameManager.instance.playerData;
+        Run.Carry = (pd.health, pd.silk, pd.healthBlue);
+        GodhomePlugin.Log.LogInfo($"[Godhome] 离开休息点 / leaving the rest stop → {Run.Current.Id}");
+        BeginBoss(Run.Current, heal: false, redirect);
     }
 
     /// <summary>万神殿的门在 returnStatue 里的写法（和雕像共用回程门那条路，见 Sanctum.ReturnGateName）。</summary>
@@ -1692,10 +1692,10 @@ internal sealed class ModeController : MonoBehaviour
         {
             return;
         }
-        // The right-hand trapdoor can also restore its own saved open state in Start.
-        if (b.Id == "the_unravelled")
+        // 门盖等场景物体在 Start 时会读自己的持久记录，进场前按表清掉，离场时随快照一起恢复。
+        foreach (string id in b.Arena.ClearPersistent)
         {
-            sd.PersistentBools.Remove(b.EntryScene, "Pipe_Vent_Hatch");
+            sd.PersistentBools.Remove(b.EntryScene, id);
         }
         foreach (string scene in ScenesOf(b))
         {
@@ -1981,8 +1981,7 @@ internal sealed class ModeController : MonoBehaviour
         {
             if (info.IsFirstLevelForPlayer && gm.RespawningHero && GodhomeSave.IsGodhome(gm))
             {
-                // GetRespawnInfo may already have substituted Tut_01 for an imported bench.
-                // Supply the real first scene before loading and keep a vanilla checkpoint on disk.
+                // GetRespawnInfo 可能已经把前作场景换成 Tut_01。首屏加载前选好实际落点，写盘时由 SaveSanitizePatch 还原。
                 gm.playerData.ResetTempRespawn();
                 GodhomeSave.SetLobbyCheckpoint(gm.playerData);
                 string scene = GodhomeConfig.LobbyScene.Value;
@@ -1993,8 +1992,11 @@ internal sealed class ModeController : MonoBehaviour
                     bool hasBench = saved != null && Hk1Lobby.IsHub(saved);
                     scene = hasBench ? saved! : Hk1Lobby.Atrium;
                     marker = hasBench ? Hk1Lobby.BenchMarker(scene) : Hk1Lobby.ArriveMarker;
+                    gm.playerData.respawnScene = scene;
+                    gm.playerData.respawnMarkerName = marker;
+                    gm.playerData.respawnType = hasBench ? 1 : 0;
                 }
-                Redirect(gm, info, scene, marker, respawning: true, "godhome save entry");
+                Redirect(gm, info, scene, marker, respawning: true, "神居读档 / godhome save entry");
             }
             return;
         }
@@ -2151,9 +2153,7 @@ internal sealed class ModeController : MonoBehaviour
                 return;
             case LoomState.Rest when Run != null:
                 // 休息点：从任意出口离开就进下一场（休息点场景的出口都改道到下一个战场）。
-                GodhomePlugin.Log.LogInfo($"[Godhome] 离开休息点 / leaving the rest stop → {Run.Current.Id}");
-                Run.Carry = (gm.playerData.health, gm.playerData.silk, gm.playerData.healthBlue);
-                BeginBoss(Run.Current, heal: false, info);
+                LeaveRest(info);
                 return;
             case LoomState.Rest:
             case LoomState.ToRest:

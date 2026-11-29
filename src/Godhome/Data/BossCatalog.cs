@@ -110,7 +110,7 @@ internal sealed class FsmStep
     /// </summary>
     public string When = "";
 
-    // The native trigger may have fired before the arrival steps run.
+    // 入场步骤开始时，场景里的触发器可能已经推进了战斗；此时跳过对旧状态的等待。
     public string SkipWhen = "";
 
     /// <summary>只用于 debug.react：在 when 状态里停了至少这么多秒才执行（0 = 一进去就执行）。</summary>
@@ -135,9 +135,9 @@ internal sealed class FsmStep
 /// <summary>[Godhome] 一个 Boss 的神居场地（bosses.json 的 arena 段，见 docs/arena.md）。</summary>
 internal sealed class ArenaDef
 {
-    // Explicit encounter overrides, keyed by a name from bossObjects. Top-level hp is the vanilla inventory.
+    // 只给 bossObjects 里列出的生命组件覆盖开场血量，顶层 hp 仍记录原版数值。
     public readonly Dictionary<string, int> StartingHealth = new();
-    // World-space combat limits for the hero (left, bottom, right, top). The floor stays native.
+    // 玩家活动范围用世界坐标表示（左、下、右、上）；底部仍走场景自己的坠落处理。
     public Rect? PlayerBounds;
     /// <summary>入场门 door_dreamEnter 的位置（世界坐标）。门型入口只用 x 和往下找地面，y 写在地面上方一点。</summary>
     public Vector2? Door;
@@ -174,6 +174,9 @@ internal sealed class ArenaDef
     /// Greymoor_08_boss）。在 SceneAdditiveLoadConditional.TryTestLoad 里拦下（它在 OnEnable / Start 里判，比 sceneLoaded 早）。
     /// </summary>
     public string[] NoAdditive = Array.Empty<string>();
+
+    /// <summary>战前从入口场景移除的 PersistentBoolItem 记录。</summary>
+    public string[] ClearPersistent = Array.Empty<string>();
 
     /// <summary>
     /// 开战后 HUD 收着、人能操作，过多少秒叫回来（ModeController.CheckFightHud，默认 2 秒）。
@@ -357,7 +360,7 @@ internal static class BossCatalog
             {
                 if (health is not JObject targets)
                 {
-                    b.Arena.Broken = "arena.health must map bossObjects to positive HP";
+                    b.Arena.Broken = "arena.health 须将生命组件映射到正整数血量 / arena.health must map bossObjects to positive HP";
                 }
                 else
                 {
@@ -365,7 +368,7 @@ internal static class BossCatalog
                     {
                         if (!b.BossObjects.Contains(target.Name) || PositiveInt(target.Value) is not int hp)
                         {
-                            b.Arena.Broken = $"invalid arena.health target or HP: {target.Name}";
+                            b.Arena.Broken = $"arena.health 的目标或血量无效 / invalid arena.health target or HP: {target.Name}";
                             break;
                         }
                         b.Arena.StartingHealth.Add(target.Name, hp);
@@ -407,7 +410,7 @@ internal static class BossCatalog
         "entry", "bossObjects", "hp", "flags", "prerequisites", "allowScenes", "journal", "statueArt", "arena", "debug", "notes",
     };
     private static readonly HashSet<string> EntryKeys = new() { "scene" };
-    private static readonly HashSet<string> ArenaKeys = new() { "$comment", "door", "face", "wake", "encountered", "patch", "skipWaves", "end", "enter", "keep", "challenge", "noAdditive", "hudGrace", "playerBounds", "health" };
+    private static readonly HashSet<string> ArenaKeys = new() { "$comment", "door", "face", "wake", "encountered", "patch", "skipWaves", "end", "enter", "keep", "challenge", "noAdditive", "hudGrace", "playerBounds", "health", "clearPersistent" };
     private static readonly HashSet<string> DebugKeys = new() { "$comment", "kill", "timeout", "killInterval", "killAdds", "react", "holdKill" };
 
     private static void Unknown(JObject? o, HashSet<string> known, string id, string prefix)
@@ -497,7 +500,7 @@ internal static class BossCatalog
             }
             else
             {
-                GodhomePlugin.Log.LogWarning($"[Godhome] {id}: arena.playerBounds must be [left, bottom, right, top]");
+                GodhomePlugin.Log.LogWarning($"[Godhome] {id}: arena.playerBounds 要按左、下、右、上填写 / arena.playerBounds must be [left, bottom, right, top]");
             }
         }
         if (arena["door"] is JArray d && d.Count >= 2 && Num(d[0]) is float x && Num(d[1]) is float y)
@@ -567,6 +570,17 @@ internal static class BossCatalog
         a.SkipWaves = Strings(arena["skipWaves"]);
         a.Challenge = Bool(arena, "challenge");
         a.NoAdditive = Strings(arena["noAdditive"]);
+        if (arena["clearPersistent"] is JToken clear)
+        {
+            if (clear is JArray ids && ids.All(x => x.Type == JTokenType.String && !string.IsNullOrWhiteSpace((string?)x)))
+            {
+                a.ClearPersistent = Strings(ids);
+            }
+            else
+            {
+                a.Broken = "arena.clearPersistent 要写成非空字符串的数组 / arena.clearPersistent must list non-empty IDs";
+            }
+        }
         if (arena["hudGrace"] is JToken hg && Num(hg) == null)
         {
             GodhomePlugin.Log.LogWarning($"[Godhome] {id}: arena.hudGrace 要写秒数，按默认 2 秒 / arena.hudGrace must be a number of seconds; using the default (2): {hg.ToString(Newtonsoft.Json.Formatting.None)}");

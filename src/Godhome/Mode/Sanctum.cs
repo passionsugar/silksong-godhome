@@ -1046,8 +1046,7 @@ internal static class Sanctum
     private static bool IsSpecial(string spec) =>
         spec.StartsWith(Tk2dPrefix, StringComparison.OrdinalIgnoreCase) || spec.StartsWith(PairPrefix, StringComparison.OrdinalIgnoreCase);
 
-    // Cache identities must survive a game restart. Resolve a journal sprite or a tk2d atlas
-    // only when its preferred image is missing from both memory and disk.
+    // 重启后按同一个图像键读盘，内存和磁盘都缺图时才去取图鉴精灵或 tk2d 图集。
     private static IEnumerable<(string Key, Func<StatueCarver.Source?> Make)> ArtCandidates(BossDef b, Tk2dArt.Lease? lease)
     {
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -1058,7 +1057,9 @@ internal static class Sanctum
                 string[] p = spec.Substring(Tk2dPrefix.Length).Split('/');
                 string key = Tk2dPrefix + string.Join("/", p);
                 if (p.Length == 3 && seen.Add(key))
+                {
                     yield return (key, () => Tk2dArt.Get(lease, p[0], p[1], p[2], key));
+                }
                 continue;
             }
             bool pair = spec.StartsWith(PairPrefix, StringComparison.OrdinalIgnoreCase);
@@ -1069,7 +1070,10 @@ internal static class Sanctum
                 yield return (journalKey, () =>
                 {
                     Sprite? sprite = JournalRecordSprite(record);
-                    if (sprite == null) return null;
+                    if (sprite == null)
+                    {
+                        return null;
+                    }
                     var source = StatueCarver.Source.FromSprite(journalKey, sprite);
                     source.Pair = pair;
                     return source;
@@ -1114,18 +1118,32 @@ internal static class Sanctum
         {
             foreach ((string key, _) in ArtCandidates(v, null))
             {
-                if (StatueCarver.Get(key) != null) break;
+                if (StatueCarver.Get(key) != null)
+                {
+                    break;
+                }
                 if (!owners.TryGetValue(key, out var variants))
-                    owners.Add(key, variants = new List<BossDef>());
+                {
+                    variants = new List<BossDef>();
+                    owners.Add(key, variants);
+                }
                 variants.Add(v);
             }
         }
         yield return StatueCarver.Restore(owners.Keys.ToArray(), alive, key =>
         {
             if (carved != null)
-                foreach (BossDef v in owners[key]) carved(v);
+            {
+                foreach (BossDef v in owners[key])
+                {
+                    carved(v);
+                }
+            }
         });
-        if (!alive()) yield break;
+        if (!alive())
+        {
+            yield break;
+        }
         Tk2dArt.Lease? lease = Tk2dArt.Begin();
         try
         {
@@ -1186,7 +1204,7 @@ internal static class Sanctum
             {
                 foreach (BossDef v in d.Variants)
                 {
-                    // Loading the first sprite collection of a bundle can also take a frame.
+                    // 首次加载资源包里的精灵集也可能占满一帧。
                     if (carved != null && Time.realtimeSinceStartup >= nextYield)
                     {
                         yield return null;

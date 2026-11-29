@@ -215,7 +215,7 @@ internal static class SanctumAudio
 
 internal static class GameAssetBundle
 {
-    // Catalogs may use either the bundle filename or a filename with its content hash.
+    // 不同资源目录使用的包名可能带有内容哈希，匹配时要兼容这两种名字。
     internal static IResourceLocation? Find(string group)
     {
         var bundleKey = new Regex("^" + Regex.Escape(group) + @"(_[0-9a-f]{32})?\.bundle$", RegexOptions.IgnoreCase);
@@ -248,7 +248,7 @@ internal static class GameAssetBundle
         }
         catch (Exception e)
         {
-            GodhomePlugin.Log.LogWarning($"[Godhome] Bundle lookup failed for {group}: {e.Message}");
+            GodhomePlugin.Log.LogWarning($"[Godhome] 查找资源包失败 / bundle lookup failed for {group}: {e.Message}");
         }
         return null;
     }

@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Reflection;
 using HarmonyLib;
 using HutongGames.PlayMaker;
 using HutongGames.PlayMaker.Actions;
@@ -56,6 +54,9 @@ internal static class Bindings
     internal static bool NeedleBound => needleOwner != null && ReferenceEquals(needleOwner, PlayerData.instance);
 
     internal static bool Has(Binding b) => (Active & b) != 0;
+
+    /// <summary>兽类和巫类纹章在缚丝期间每命中一次回一格；灵丝束缚只降低可回复的格数。</summary>
+    internal static int CrestHealCap(int cap) => Has(Binding.Silk) && cap is 3 or 4 ? cap - 1 : cap;
 
     /// <summary>开始连战时（快照拍好以后）套上束缚；血和丝超出新上限的压下来。</summary>
     internal static void Apply(Binding b, PlayerData pd, string why)
@@ -299,8 +300,7 @@ internal static class BindSilkPatch
     }
 }
 
-// hornet_bind calls AddHealth with the same "Heal Amount" variable for both
-// Multibinder pulses. Is First Loop is set anew by the game for every bind.
+// 多重缚丝器的两段都从 hornet_bind 的 Heal Amount 取值；游戏每次缚丝都会重置 Is First Loop。
 [HarmonyPatch(typeof(CallMethodProper), "DoMethodCall")]
 internal static class BindSilkHealPatch
 {
@@ -331,22 +331,14 @@ internal static class BindSilkHealPatch
     }
 }
 
-// Beast and Witch crests heal one mask per successful hit during a bind.
-// Reduce the number of eligible hits without changing when those hits pay out.
-[HarmonyPatch]
-internal static class BindSilkCrestHealCapPatch
+[HarmonyPatch(typeof(HeroController), nameof(HeroController.GetRageModeHealCap))]
+internal static class BindSilkRageHealCapPatch
 {
-    private static IEnumerable<MethodBase> TargetMethods()
-    {
-        yield return AccessTools.Method(typeof(HeroController), nameof(HeroController.GetRageModeHealCap));
-        yield return AccessTools.Method(typeof(HeroController), nameof(HeroController.GetWitchHealCap));
-    }
+    private static void Postfix(ref int __result) => __result = Bindings.CrestHealCap(__result);
+}
 
-    private static void Postfix(ref int __result)
-    {
-        if (Bindings.Has(Binding.Silk) && __result is 3 or 4)
-        {
-            __result--;
-        }
-    }
+[HarmonyPatch(typeof(HeroController), nameof(HeroController.GetWitchHealCap))]
+internal static class BindSilkWitchHealCapPatch
+{
+    private static void Postfix(ref int __result) => __result = Bindings.CrestHealCap(__result);
 }

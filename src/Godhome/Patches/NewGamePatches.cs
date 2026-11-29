@@ -1,9 +1,11 @@
+using System;
 using GlobalEnums;
 using HarmonyLib;
 using TeamCherry.Localization;
 
 namespace Godhome;
 
+/// <summary>[Godhome] 神居存档卡使用圣所的名称和背景，列表里的空槽和普通存档交给游戏绘制。</summary>
 [HarmonyPatch(typeof(UnityEngine.UI.SaveSlotButton), "PresentSaveSlot")]
 internal static class GodhomeSaveCardPatch
 {
@@ -14,12 +16,25 @@ internal static class GodhomeSaveCardPatch
         {
             return;
         }
-        ___locationText.text = L.Get("MODE_NAME");
-        var art = ___saveSlots.GetBackground(MapZone.WEAVER_SHRINE)?.BackgroundImage;
-        if (art != null)
+        try
         {
-            ___background.sprite = art;
-            ___blackThreadOverlay.SetActive(false);
+            if (___locationText != null)
+            {
+                ___locationText.text = L.Get("MODE_NAME");
+            }
+            if (___saveSlots != null && ___background != null
+                && ___saveSlots.GetBackground(MapZone.WEAVER_SHRINE)?.BackgroundImage is { } art && art != null)
+            {
+                ___background.sprite = art;
+                if (___blackThreadOverlay != null)
+                {
+                    ___blackThreadOverlay.SetActive(false);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            GodhomePlugin.Log.LogWarning($"[Godhome] 神居存档卡显示失败 / could not present godhome save card: {e.Message}");
         }
     }
 }

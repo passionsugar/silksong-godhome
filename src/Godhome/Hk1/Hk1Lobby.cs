@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
@@ -280,11 +281,23 @@ internal static class Hk1Lobby
         }
         GameObject[] roots = scene.GetRootGameObjects();
         (int triggers, int debug, int fsms) = Sanitize(roots);
+        GameManager gm = GameManager.UnsafeInstance;
+        ModeController? mode = ModeController.Instance;
         foreach (RespawnMarker marker in roots.SelectMany(r => r.GetComponentsInChildren<RespawnMarker>(true))
             .Where(m => m.name == BenchMarker(scene.name) || m.name == ArriveMarker))
         {
             marker.customFadeDuration ??= new TeamCherry.SharedUtils.OverrideFloat();
             marker.overrideMapZone ??= new OverrideMapZone();
+            if (mode?.State == LoomState.Off && GodhomeSave.IsGodhome(gm) && gm.RespawningHero
+                && gm.playerData.respawnType == 1 && gm.playerData.respawnScene == scene.name
+                && marker.name == gm.playerData.respawnMarkerName && marker.name == BenchMarker(scene.name))
+            {
+                PlayMakerFSM? bench = marker.GetComponents<PlayMakerFSM>().FirstOrDefault(pm => pm.FsmName == "Bench Control");
+                if (bench != null)
+                {
+                    mode.StartCoroutine(BenchWakeWatch(bench, mode, gm.playerData));
+                }
+            }
         }
         if (scene.name == Roof)
         {
@@ -305,6 +318,48 @@ internal static class Hk1Lobby
         else
         {
             Hk1Doors.Prepare(scene);
+        }
+    }
+
+    /// <summary>只看读档落脚的那张长椅。首次起身后退出，以后主动坐下仍走椅子自己的流程。</summary>
+    private static IEnumerator BenchWakeWatch(PlayMakerFSM bench, ModeController mode, PlayerData pd)
+    {
+        float elapsed = 0f;
+        bool requested = false;
+        string? lastState = null;
+        while (bench != null && Active && mode.State is LoomState.Off or LoomState.Lobby && ReferenceEquals(PlayerData.instance, pd))
+        {
+            yield return null;
+            GameManager gm = GameManager.UnsafeInstance;
+            HeroController hero = HeroController.SilentInstance;
+            if (bench == null || gm == null || hero == null || mode.State != LoomState.Lobby || !ReferenceEquals(gm.playerData, pd)
+                || gm.GameState != GlobalEnums.GameState.PLAYING || gm.IsInSceneTransition || gm.IsGamePaused()
+                || pd.isInventoryOpen || InteractionBlocked || hero.cState.dead || hero.cState.hazardRespawning)
+            {
+                requested = false;
+                continue;
+            }
+            if (!pd.atBench || bench.ActiveStateName is "Get Off" or "Idle Pause")
+            {
+                yield break;
+            }
+            string state = bench.ActiveStateName;
+            if (state != lastState)
+            {
+                elapsed = 0f;
+                requested = false;
+                lastState = state;
+            }
+            // 等输入的下一帧再判定，只有六秒未推进、玩家要求起身且原生动作没有响应时才接手。
+            if (requested && bench.Fsm.GetState("Get Off") != null)
+            {
+                GodhomePlugin.Log.LogWarning($"[Godhome] 读档长椅起身超时 / bench wake timed out: {bench.name} [{state}]");
+                bench.SetState("Get Off");
+                yield break;
+            }
+            elapsed += Time.unscaledDeltaTime;
+            HeroActions? input = InputHandler.Instance != null ? InputHandler.Instance.inputActions : null;
+            requested = elapsed >= 6f && input != null && (input.Jump.WasPressed || input.Left.WasPressed || input.Right.WasPressed);
         }
     }
 
@@ -503,8 +558,7 @@ internal static class Hk1Lobby
             {
                 continue;
             }
-            // Only the gate used for this return reaches these states. Its own
-            // "Gotten Up" action re-enables the correct statue's Inspect object.
+            // 只有这次回程经过的门才进入这两个状态；后面的 Gotten Up 会重新打开本尊雕像的 Inspect。
             if (pm.gameObject.scene.name == Workshop && pm.FsmName == "Return from boss"
                 && st.Name is "Transition In" or "Get Up Wait" && !acts.Any(a => a is Hk1StatueReturnReady))
             {
@@ -626,7 +680,7 @@ internal static class Hk1Lobby
     }
 }
 
-/// <summary>Bridge the HK1 wake event once Silksong has returned control to the player.</summary>
+/// <summary>[Godhome] 雕像回程后，等丝之歌交还操作再补发前作的唤醒事件。</summary>
 internal sealed class Hk1StatueReturnReady : FsmStateAction
 {
     public string EventName = "";

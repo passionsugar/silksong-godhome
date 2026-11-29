@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Godhome;
 
-/// <summary>Receives the original roof lever's Cut message on its original platform.</summary>
+/// <summary>[Godhome] 在前作屋顶平台上接回原拉杆发来的 Cut 消息，并恢复当前存档已放下的平台。</summary>
 internal sealed class Hk1RoofPlatform : MonoBehaviour
 {
     private PlayMakerFSM lever = null!;
@@ -19,7 +19,7 @@ internal sealed class Hk1RoofPlatform : MonoBehaviour
         GameObject? platform = cut?.FsmVariables.FindFsmGameObject("Vine Plat Cut")?.Value;
         if (control == null || platform == null || platform.name != "GG Fall Platform")
         {
-            GodhomePlugin.Log.LogWarning("[Godhome] Roof shortcut: could not bind the lever to its platform");
+            GodhomePlugin.Log.LogWarning("[Godhome] 屋顶拉杆找不到平台 / roof shortcut: could not bind the lever to its platform");
             return;
         }
         if (platform.GetComponent<Hk1RoofPlatform>() != null)
@@ -27,8 +27,7 @@ internal sealed class Hk1RoofPlatform : MonoBehaviour
             return;
         }
         platform.AddComponent<Hk1RoofPlatform>().lever = control;
-        // Silksong identifies needle hits via IHitResponder. The old Idle action
-        // tries to read attackType from the Hollow Knight weapon's damages_enemy FSM.
+        // 前作 Idle 从武器的 damages_enemy FSM 读 attackType；丝之歌的针击走 IHitResponder，由下方的拉杆组件接手。
         foreach (var action in control.Fsm.GetState("Idle").Actions.OfType<ReceivedDamage>())
         {
             action.Enabled = false;
@@ -38,8 +37,7 @@ internal sealed class Hk1RoofPlatform : MonoBehaviour
 
     private IEnumerator Start()
     {
-        // PersistentBoolItem restores the old lever in Start. This also recovers a
-        // save where the lever was already hit but the old Cut message did nothing.
+        // 等 PersistentBoolItem 在 Start 里恢复拉杆；旧档若已经击中过拉杆、平台没落下来，这里一起补上。
         yield return null;
         var activated = lever.FsmVariables.FindFsmBool("Activated");
         if (!opened && (GodhomePlugin.Instance.Records.RoofShortcutOpened || activated?.Value == true))
@@ -55,7 +53,7 @@ internal sealed class Hk1RoofPlatform : MonoBehaviour
         }
     }
 
-    // Invoked by SendMessageV2 in the imported Cut Vine Plat FSM.
+    // 前作 Cut Vine Plat 状态机用 SendMessageV2 按名字调用这个方法。
     public void Cut()
     {
         if (opened)
@@ -73,13 +71,12 @@ internal sealed class Hk1RoofPlatform : MonoBehaviour
             RestoreLanded();
         }
         GodhomePlugin.Instance.Records.RoofShortcutOpened = true;
-        ModeController.Instance?.SaveNow("roof shortcut");
+        ModeController.Instance?.SaveNow("屋顶捷径 / roof shortcut");
     }
 
     private void RestoreLanded()
     {
-        // The scene contains a second platform with its own solid collider at the
-        // exact landing position. This is the same layout as VinePlatform.OnStartActivated.
+        // 落点已有第二块带实心碰撞体的平台，照 VinePlatform.OnStartActivated 切换即可。
         transform.Find("Plat Sprite").gameObject.SetActive(false);
         transform.Find("Activated Plat").gameObject.SetActive(true);
         GetComponent<Collider2D>().enabled = false;
@@ -87,6 +84,7 @@ internal sealed class Hk1RoofPlatform : MonoBehaviour
     }
 }
 
+/// <summary>[Godhome] 将丝之歌的针击交给前作拉杆自己的开关流程。</summary>
 internal sealed class Hk1RoofLever : MonoBehaviour, IHitResponder
 {
     internal PlayMakerFSM Control = null!;

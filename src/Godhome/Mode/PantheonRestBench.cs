@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace Godhome;
 
+/// <summary>[Godhome] 连战休息椅坐稳后补给并清除蛆水，保留大厅的存档落点。</summary>
 internal sealed class PantheonRestBench : MonoBehaviour
 {
     private PlayMakerFSM bench = null!;
@@ -10,8 +11,7 @@ internal sealed class PantheonRestBench : MonoBehaviour
     private bool seated;
     private float nextSilk;
 
-    // The fallback room also serves as a normal story bench. Change only the live
-    // instance loaded for a pantheon rest, after PlayMaker has copied its template.
+    // 备用房间也是剧情存档的长椅。只在连战休息时、PlayMaker 复制模板之后修改这次加载的实例。
     internal static void Configure(PlayMakerFSM pm)
     {
         var mode = ModeController.Instance;
@@ -26,7 +26,7 @@ internal sealed class PantheonRestBench : MonoBehaviour
         {
             return;
         }
-        // Set the imported bench's serialized flag even if its FSM is still dormant.
+        // 前作长椅可能尚未启动 FSM，这时也要先关掉序列化的复活点开关。
         if (!spa && !pm.Fsm.Initialized)
         {
             return;
@@ -38,7 +38,7 @@ internal sealed class PantheonRestBench : MonoBehaviour
         }
         if (!spa)
         {
-            // The native bench already has Eva Heal. Skip only its checkpoint/save actions.
+            // 本作长椅自带 Eva Heal；保留原版的坐下效果，只禁用登记复活点和存档的动作。
             var save = pm.Fsm.GetState("Save Game");
             if (save != null)
             {
@@ -83,6 +83,7 @@ internal sealed class PantheonRestBench : MonoBehaviour
                 return;
             }
             seated = true;
+            RunToolSupply.RefillAtRest(pd);
             var hero = HeroController.SilentInstance;
             if (hero != null && hero.cState.isMaggoted)
             {
@@ -90,7 +91,7 @@ internal sealed class PantheonRestBench : MonoBehaviour
             }
             nextSilk = Time.time + 1.26f;
         }
-        // The imported HK1 seat has no Eva Heal FSM. Match its warm-up, tick and cap.
+        // 前作长椅没有 Eva Heal，照本作风灵谣的起效延迟、间隔和丝上限补回。
         if (effects != null && pd.HasBoundCrestUpgrader && Time.time >= nextSilk && pd.silk < pd.CurrentSilkMax
             && HeroController.SilentInstance is { } hornet)
         {
