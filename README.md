@@ -16,7 +16,7 @@
 - 全程会遇到三场失心蕾丝、两场失心加蒙德。
 - 前四门和雕像单挑保持原行为。
 
-Windows 安装包在[本仓库 Releases](https://github.com/zheasher01/silksong-godhome-custom/releases) 中。解压到非 C 盘后运行 `install.bat`；手动安装时复制包内的 `BepInEx/plugins/Godhome`，并按下方原项目说明安装前置插件。
+Windows 安装包在[本仓库 Releases](https://github.com/zheasher01/silksong-godhome/releases) 中。解压到非 C 盘后运行 `install.bat`；手动安装时复制包内的 `BepInEx/plugins/Godhome`，并按下方原项目说明安装前置插件。
 
 **验证状态：** Release 编译 0 警告、0 错误；15 项范围测试通过，已核对原生场景组件与安装文件。尚未进行游戏内实测。本版安装器限制自身临时文件和安装位置为非 C 盘，但不会重定向 Unity 或 Steam 的存档、日志和缓存。
 
