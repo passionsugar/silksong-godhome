@@ -1,4 +1,4 @@
-﻿# 织忆圣所 The Loom of Recollection {VERSION} — 一键安装 / one-click installer
+﻿# 织忆圣所 The Loom of Recollection 0.12.8 — 一键安装 / one-click installer
 #
 # 双击同一个文件夹里的 install.bat 就行（它用 PowerShell 跑这个脚本）。卸载双击 uninstall.bat。
 # 做的事（只做这些）：
@@ -26,6 +26,11 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ([IO.Path]::GetPathRoot($PSScriptRoot) -ieq 'C:\') { throw 'Extract this package to a non-C drive before installing.' }
+$env:TEMP = Join-Path $PSScriptRoot '.install-cache'
+$env:TMP = $env:TEMP
+New-Item -ItemType Directory -Force $env:TEMP | Out-Null
+
 $ProgressPreference = 'SilentlyContinue'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 
@@ -68,36 +73,18 @@ function Test-GameDir([string]$dir) {
 }
 
 function Get-SteamLibraries {
-    $roots = @()
-    foreach ($key in 'HKCU:\Software\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam', 'HKLM:\SOFTWARE\Valve\Steam') {
-        try {
-            $p = Get-ItemProperty -Path $key -ErrorAction Stop
-            foreach ($v in $p.SteamPath, $p.InstallPath) { if ($v) { $roots += ($v -replace '/', '\') } }
-        } catch { }
-    }
-    foreach ($d in [IO.DriveInfo]::GetDrives()) {
-        if ($d.DriveType -ne 'Fixed' -or -not $d.IsReady) { continue }
-        foreach ($sub in 'SteamLibrary', 'Steam', 'Program Files (x86)\Steam', 'Program Files\Steam', 'Games\Steam') {
-            $roots += Join-Path $d.RootDirectory.FullName $sub
+    foreach ($drive in [IO.DriveInfo]::GetDrives()) {
+        if ($drive.DriveType -ne 'Fixed' -or -not $drive.IsReady -or $drive.Name -ieq 'C:\') { continue }
+        foreach ($sub in @('SteamLibrary','Steam','Games\Steam','Program Files (x86)\Steam','Program Files\Steam')) {
+            Join-Path $drive.RootDirectory.FullName $sub
         }
     }
-    $libs = @()
-    foreach ($r in $roots | Select-Object -Unique) {
-        if (-not (Test-Path -LiteralPath (Join-Path $r 'steamapps'))) { continue }
-        $libs += $r
-        $vdf = Join-Path $r 'steamapps\libraryfolders.vdf'
-        if (Test-Path -LiteralPath $vdf) {
-            foreach ($m in [regex]::Matches([IO.File]::ReadAllText($vdf), '"path"\s+"([^"]+)"')) {
-                $libs += $m.Groups[1].Value.Replace('\\', '\')
-            }
-        }
-    }
-    return $libs | Select-Object -Unique
 }
 
 function Find-Game {
     if ($GameDir) {
         $g = $GameDir.Trim().Trim('"')
+        if ([IO.Path]::GetPathRoot([IO.Path]::GetFullPath($g)) -ieq 'C:\') { throw 'Installing to C: is disabled in this package.' }
         if ((Test-Path -LiteralPath $g -PathType Leaf) -and (Split-Path $g -Leaf) -eq $ExeName) { $g = Split-Path $g }
         if (Test-GameDir $g) { return (Resolve-Path -LiteralPath $g).Path }
         Fail "-GameDir 指的文件夹里没有 $ExeName：$g" "-GameDir does not contain $ExeName"

@@ -44,7 +44,8 @@ internal static class Hk1Probe
         string cfg = GodhomeConfig.Hk1GameDir.Value?.Trim().Trim('"') ?? "";
         if (cfg.Length > 0)
         {
-            cands.Add(cfg);
+            // An explicit directory avoids probing user folders and other drives.
+            return HasHk1Data(cfg) ? cfg : null;
         }
         try
         {

@@ -1782,6 +1782,13 @@ internal sealed class ModeController : MonoBehaviour
         {
             SetField(pd, kv.Key, kv.Value);
         }
+        // This flag belongs to the fight snapshot and is restored between fights.
+        // Keep the boss ids intact: entry geometry and other native fixes use them.
+        if (P5LostBosses.Enabled(Instance?.Run?.Def.Id, b.Id))
+        {
+            pd.blackThreadWorld = true;
+            GodhomePlugin.Log.LogInfo($"[P5Lost] native lost boss prepared: {b.Id}");
+        }
     }
 
     private static void SetField(PlayerData pd, string name, JToken value)

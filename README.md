@@ -1,3 +1,22 @@
+# silksong：godhome（自制+更改）
+
+基于 [zheasher01/silksong-godhome](https://github.com/zheasher01/silksong-godhome) 的本地修改版，原项目作者为 passionsugar，遵循原 MIT 许可。
+
+本版仅强化第五门：支持游戏原生黑线机制的首领必定失心；两场普通蕾丝战改为失心蕾丝，加蒙德与扎扎改为失心加蒙德。没有原生失心版本的首领保持原样。
+
+- 45 场战斗、7 个休息点，仍需完成前四门解锁。
+- 颅骨暴君改用支持失心的 Bone_15 场景；双苔母、远野兽蝇、荒沼翼主、末代裁决者、卢戈利与失心加蒙德使用原生失心组件。
+- 全程会遇到三场失心蕾丝、两场失心加蒙德。
+- 前四门和雕像单挑保持原行为。
+
+Windows 安装包在[本仓库 Releases](https://github.com/zheasher01/silksong-godhome-custom/releases) 中。解压到非 C 盘后运行 `install.bat`；手动安装时复制包内的 `BepInEx/plugins/Godhome`，并按下方原项目说明安装前置插件。
+
+**验证状态：** Release 编译 0 警告、0 错误；15 项范围测试通过，已核对原生场景组件与安装文件。尚未进行游戏内实测。本版安装器限制自身临时文件和安装位置为非 C 盘，但不会重定向 Unity 或 Steam 的存档、日志和缓存。
+
+修改详情与测试方法见 [docs/p5lost.md](docs/p5lost.md)。发布包只含模组，不含游戏本体、游戏存档、导出的游戏素材或开发工具缓存。
+
+---
+
 # 织忆圣所 · The Loom of Recollection
 
 **简体中文** | [English](README.en.md)

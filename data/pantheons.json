@@ -63,15 +63,15 @@
     {
       "id": "p5",
       "name": { "zh": "纺络万神殿", "en": "Pantheon of Pharloom" },
-      "desc": { "zh": "纺络的一切记忆，一线不断。", "en": "All of Pharloom's memories, in one unbroken thread." },
+      "desc": { "zh": "失心强化：支持原生失心形态的首领必定失心，蕾丝与加蒙德替换为失心战。", "en": "Lost challenge: native lost forms are guaranteed; Lace and Garmond use their lost encounters." },
       "emblem": "100_percent",
       "bosses": [
-        "moss_mother_duo", "bell_beast", "skull_tyrant_invasion", "fourth_chorus", "lace_1", "savage_beastfly_2",
+        "moss_mother_duo", "bell_beast", "skull_tyrant", "fourth_chorus", "lost_lace", "savage_beastfly_2",
         "great_conchflies", "moorwing", "sister_splinter", "widow", "phantom", "last_judge",
-        "garmond_zaza", "cogwork_dancers", "trobbio", "voltvyrm", "lugoli", "cogwork_clapper",
+        "lost_garmond", "cogwork_dancers", "trobbio", "voltvyrm", "lugoli", "cogwork_clapper",
         "plasmified_zango", "crawfather", "broodmother", "raging_conchfly", "groal", "forebrothers",
         "bell_eater", "gurr", "father_of_the_flame", "watcher_at_the_edge", "the_unravelled", "shakra",
-        "second_sentinel", "pinstress", "first_sinner", "lace_2", "grand_mother_silk",
+        "second_sentinel", "pinstress", "first_sinner", "lost_lace", "grand_mother_silk",
         "summoned_saviour", "lost_garmond", "tormented_trobbio", "palestag", "seth",
         "clover_dancers", "nyleth", "crust_king_khann", "karmelita", "lost_lace"
       ],

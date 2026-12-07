@@ -25,3 +25,6 @@ builds/
 scratch/
 # 本机的路径（见 scripts/env.ps1）
 scripts/env.local.ps1
+
+# Local installer cache
+**/.install-cache/
