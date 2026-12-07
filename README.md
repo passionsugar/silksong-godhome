@@ -1,5 +1,12 @@
 # silksong：godhome（自制+更改）
 
+> [!IMPORTANT]
+> **来源与修改范围声明：本项目基于他人开源源码修改，并非从零原创。**
+>
+> 原项目为 **passionsugar 的「织忆圣所 / The Loom of Recollection」**： [原作者仓库](https://github.com/passionsugar/silksong-godhome) · [本版使用的源码仓库](https://github.com/zheasher01/silksong-godhome)。保留原作者署名及 MIT 许可。
+>
+> **本版的玩法修改仅限第五门部分 Boss 的失心状态及对应失心战斗替换；其余游戏玩法沿用原项目，未作更改。** 前四门、其他 Boss 和雕像挑战保持原项目行为。安装路径适配与来源说明见文档。
+
 基于 [zheasher01/silksong-godhome](https://github.com/zheasher01/silksong-godhome) 的本地修改版，原项目作者为 passionsugar，遵循原 MIT 许可。
 
 本版仅强化第五门：支持游戏原生黑线机制的首领必定失心；两场普通蕾丝战改为失心蕾丝，加蒙德与扎扎改为失心加蒙德。没有原生失心版本的首领保持原样。
