@@ -1,5 +1,8 @@
 using System;
 using System.Reflection;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
 using Godhome;
 
 static class Program
@@ -55,7 +58,17 @@ static class Program
         Check(!(bool)args[1] && !(bool)args[2], "Unrelated native setup must keep its flags.");
         ModeController.Instance = null;
         Check(!P5LostBosses.IsTarget(native), "Title screen must be inert.");
-        Console.WriteLine($"PASS: {checks} scope checks against the production selection and prefix code.");
+        using var routes = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "pantheons.json")));
+        var p5 = routes.RootElement.GetProperty("pantheons").EnumerateArray().Single(p => p.GetProperty("id").GetString() == "p5");
+        var fights = p5.GetProperty("bosses").EnumerateArray().Select(b => b.GetString()!).ToArray();
+        string[] originalEncounters = ["lace_1", "garmond_zaza", "lace_2", "lost_garmond", "lost_lace"];
+        Check(fights.Where(originalEncounters.Contains).SequenceEqual(originalEncounters), "Keep each original Lace and Garmond encounter once, in its original order.");
+        Check(fights.Length == 45, "Keep 45 P5 fights.");
+        Check(p5.GetProperty("rests").EnumerateArray().Select(r => r.GetInt32()).SequenceEqual(new[] { 6, 12, 18, 24, 30, 35, 40 }), "Keep all original rest points.");
+        Check(p5.GetProperty("requires").EnumerateArray().Select(r => r.GetString()).SequenceEqual(new[] { "p1", "p2", "p3", "p4" }), "Keep original unlock requirements.");
+        foreach (var id in new[] { "lace_1", "lace_2", "garmond_zaza" })
+            Check(!P5LostBosses.Enabled("p5", id), "Ordinary Lace and Garmond encounters must keep their original forms.");
+        Console.WriteLine($"PASS: {checks} scope and route regression checks.");
     }
 }
 
