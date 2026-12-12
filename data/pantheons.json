@@ -1,5 +1,5 @@
 {
-  "$comment": "[Godhome] 万神殿（照前作神居的五个万神殿）。bosses 是 data/bosses.json 里的 id，按出场顺序；rests 是“打完第几个以后去休息点”（从 1 数）；requires 是要先完成的万神殿。名字、说明是我们自己写的，不用前作的文字。织针束缚在连战期间限制织针升级等级（0–4）。面具束缚最多 5 格血（前作是 4 格；丝之歌一次扣两格的攻击多，0.10.7 改成 5，0.12.0 改回过 4，0.12.1 按作者的要求定为 5），丝之歌没有灵魂，用丝上限 9 代替（刚够一次缚丝回血）。来历：到 0.10.7 织针束缚照前作 BossSequence（伤害封顶 13、已经低于封顶的打八折；needleCap / needleLowerPercent），路线是前四殿各 10 场、没有休息点，第五殿 47 场、休息点在 12、24、36 场之后；0.10.8（PR #2）改成限制织针等级（needleMaxLevel），路线改成 12 / 12 / 11 / 10 / 45 场、前四殿各一个休息点、第五殿七个，机枢击钹者进了第二、第五殿。以前的纪录（按万神殿 id 记）沿用到新路线。0.20.0 把悲恸之海（DLC）的 6 场按难度插进去：第二殿加蓝血船长（纺络湾袭击，400 血单阶段）和恐怖之爪，第三殿加贪食者阿伯沙姆和生质拉克斯，第四殿加生质迪娅和蓝血船长终战（失心蕾丝前），第五殿跟着变成 51 场；路线 12 / 14 / 13 / 12 / 51，休息点跟着各段挪。纪录照样按 id 沿用。",
+  "$comment": "[Godhome] 万神殿（照前作神居的五个万神殿）。bosses 是 data/bosses.json 里的 id，按出场顺序；rests 是“打完第几个以后去休息点”（从 1 数）；requires 是要先完成的万神殿。名字、说明是我们自己写的，不用前作的文字。织针束缚在连战期间限制织针升级等级（0–4）。面具束缚最多 5 格血（前作是 4 格；丝之歌一次扣两格的攻击多，0.10.7 改成 5，0.12.0 改回过 4，0.12.1 按作者的要求定为 5），丝之歌没有灵魂，用丝上限 9 代替（刚够一次缚丝回血）。来历：到 0.10.7 织针束缚照前作 BossSequence（伤害封顶 13、已经低于封顶的打八折；needleCap / needleLowerPercent），路线是前四殿各 10 场、没有休息点，第五殿 47 场、休息点在 12、24、36 场之后；0.10.8（PR #2）改成限制织针等级（needleMaxLevel），路线改成 12 / 12 / 11 / 10 / 45 场、前四殿各一个休息点、第五殿七个，机枢击钹者进了第二、第五殿。以前的纪录（按万神殿 id 记）沿用到新路线。前四殿各 12 场，第五殿串联 48 场，沿用双苔母、骸底镇暴君和远野兽蝇。每 6 场休息一次，末场结束后直接结算。纪录按万神殿 id 沿用。",
   "schemaVersion": 1,
   "bindings": {
     "needleMaxLevel": 2,
@@ -30,10 +30,10 @@
       "desc": { "zh": "伶人与狂徒登台，为织忆献上一出出戏。", "en": "Players and zealots take the stage for the Loom." },
       "emblem": "trobbio",
       "bosses": [
-        "garmond_zaza", "cogwork_dancers", "trobbio", "voltvyrm", "lugoli", "cogwork_clapper", "captain_blueblood",
-        "plasmified_zango", "crawfather", "broodmother", "raging_conchfly", "groal", "dreadclaw", "forebrothers"
+        "garmond_zaza", "cogwork_dancers", "trobbio", "voltvyrm", "lugoli", "broodmother",
+        "crawfather", "raging_conchfly", "gurr", "abersham", "groal", "forebrothers"
       ],
-      "rests": [7],
+      "rests": [6],
       "requires": []
     },
     {
@@ -42,10 +42,10 @@
       "desc": { "zh": "圣堡的歌声里，藏着最难缠的对手。", "en": "Within the Citadel's song wait its fiercest foes." },
       "emblem": "lace_2",
       "bosses": [
-        "bell_eater", "gurr", "father_of_the_flame", "watcher_at_the_edge", "the_unravelled", "shakra", "abersham",
-        "second_sentinel", "pinstress", "first_sinner", "plasmalax", "lace_2", "grand_mother_silk"
+        "bell_eater", "father_of_the_flame", "watcher_at_the_edge", "plasmalax", "the_unravelled", "shakra",
+        "second_sentinel", "pinstress", "first_sinner", "dreadclaw", "lace_2", "grand_mother_silk"
       ],
-      "rests": [7],
+      "rests": [6],
       "requires": []
     },
     {
@@ -54,8 +54,8 @@
       "desc": { "zh": "守在天涯尽头的强者，静候来者。", "en": "The strong who keep watch at the edges, waiting." },
       "emblem": "hunter_queen",
       "bosses": [
-        "summoned_saviour", "lost_garmond", "tormented_trobbio", "palestag", "seth", "plasmidia",
-        "clover_dancers", "nyleth", "crust_king_khann", "karmelita", "captain_blueblood_2", "lost_lace"
+        "summoned_saviour", "lost_garmond", "tormented_trobbio", "palestag", "seth", "captain_blueblood_2",
+        "clover_dancers", "nyleth", "crust_king_khann", "karmelita", "plasmidia", "lost_lace"
       ],
       "rests": [6],
       "requires": []
@@ -68,14 +68,14 @@
       "bosses": [
         "moss_mother_duo", "bell_beast", "skull_tyrant_invasion", "fourth_chorus", "lace_1", "savage_beastfly_2",
         "great_conchflies", "moorwing", "sister_splinter", "widow", "phantom", "last_judge",
-        "garmond_zaza", "cogwork_dancers", "trobbio", "voltvyrm", "lugoli", "cogwork_clapper", "captain_blueblood",
-        "plasmified_zango", "crawfather", "broodmother", "raging_conchfly", "groal", "dreadclaw", "forebrothers",
-        "bell_eater", "gurr", "father_of_the_flame", "watcher_at_the_edge", "the_unravelled", "shakra", "abersham",
-        "second_sentinel", "pinstress", "first_sinner", "plasmalax", "lace_2", "grand_mother_silk",
-        "summoned_saviour", "lost_garmond", "tormented_trobbio", "palestag", "seth", "plasmidia",
-        "clover_dancers", "nyleth", "crust_king_khann", "karmelita", "captain_blueblood_2", "lost_lace"
+        "garmond_zaza", "cogwork_dancers", "trobbio", "voltvyrm", "lugoli", "broodmother",
+        "crawfather", "raging_conchfly", "gurr", "abersham", "groal", "forebrothers",
+        "bell_eater", "father_of_the_flame", "watcher_at_the_edge", "plasmalax", "the_unravelled", "shakra",
+        "second_sentinel", "pinstress", "first_sinner", "dreadclaw", "lace_2", "grand_mother_silk",
+        "summoned_saviour", "lost_garmond", "tormented_trobbio", "palestag", "seth", "captain_blueblood_2",
+        "clover_dancers", "nyleth", "crust_king_khann", "karmelita", "plasmidia", "lost_lace"
       ],
-      "rests": [6, 12, 19, 26, 33, 39, 45],
+      "rests": [6, 12, 18, 24, 30, 36, 42],
       "requires": ["p1", "p2", "p3", "p4"]
     }
   ]

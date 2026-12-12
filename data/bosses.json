@@ -582,6 +582,7 @@
         "scene": "Bone_15"
       },
       "arena": {
+        "sealAllExits": true,
         "door": [
           99.6,
           15.6
@@ -805,6 +806,7 @@
         "scene": "Greymoor_05"
       },
       "arena": {
+        "sealAllExits": true,
         "door": [
           50.8,
           6.6
@@ -3134,6 +3136,7 @@
         "own": true
       },
       "arena": {
+        "sealAllExits": true,
         "$comment": "落点：原来的门 (104.8, 10.5) 就在赛斯 (104.7, 6.6) 身上，进场 2.2 秒碰到（0.10.1 玩家反馈进场撞 Boss）。重打时 Control 的 Dormant（encounteredSeth 为真）走 Set Refight：把 Battle Range 的本地 x 设成 4（世界 x 约 103.4–112.5，原来在 89.4–98.5），再进 Rest Idle 等人进这个触发区（Trigger2dEvent，进入）发 WAKE。门放在赛斯右边、还在这个范围里的 (111.0, 10.5)，朝左；放到左边 95.5 时人不在范围里，20 秒没开战。",
         "door": [
           111.0,
@@ -3275,6 +3278,7 @@
         "scene": "Crawl_10"
       },
       "arena": {
+        "sealAllExits": true,
         "$comment": "落点：原来的门 (16.8, 8.0) 和 Blue Assistant (16.6, 7.7) 重叠，进场就碰到（0.10.1 玩家反馈进场撞 Boss）。门往右挪到 26.7，朝左。",
         "door": [
           26.7,
@@ -3336,6 +3340,7 @@
         ]
       },
       "arena": {
+        "fallRespawnY": 82.0,
         "$comment": "加载时补丁让 Pinstress Control 的 Check 发 NO PINSTRESS 时也去 Pinstress（原版自己的状态，激活 Pinstress Scene、关掉 No Pinstress Scene），不走剧情检查；Check 前两个动作先 FindNamedChild 找到这两个物体（直接从 Pause 跳过去变量是空的，场景激活不了）。针姬本体在 Boss 的 Dormant 里关了渲染（SetMeshRenderer 0），原版是 NPC Control 的 Wake 2（雪堆被打醒）把它打开、关掉睡觉的贴图；Accept 只在“坐着”（Is Sitting）时才开渲染。以前进场直接从 Snow Sleep 设到 Accept，Wake 2 没走，整场看不见针姬（0.10.1 玩家报“开打直接隐身”，以前的自检截图里也只看得到她的针）。现在进场后等 NPC Control 到 Snow Sleep，发原版自己的 TEST（Snow Sleep → Wake 1 → Wake 2 → Wake 3：醒来的动画、开渲染、关睡觉贴图），到 Meet Ready（醒了、等玩家对话）再设到 Accept（原版接受切磋那一步：关交互、进 Battle Start 给 Boss 发 START BATTLE）。不再自己关睡觉的贴图：Wake 1 要等它的动画放完。 门放在左侧平台 (32, 87.4)，朝右面对针姬。（到 0.10.7 门在右边 44.0、朝左；0.10.8，PR #2 挪到左侧平台。）",
         "health": {
           "Pinstress Boss": 800
@@ -3428,6 +3433,7 @@
         "scene": "Coral_39"
       },
       "arena": {
+        "sealAllExits": true,
         "$comment": "flags.encountered 设 wokeGreyWarrior：醒过的守望者走重打分支 Refight Ready，Close Range 发 WAKE 开战。Refight Ready 先把自己往右平移 15（Translate x=15），Close Range（平移前 x 118.6–133.6，y -2.1–12.2）跟着到 x 133.6–148.6；地面在 y≈7.4（尸体标记 y 8.1），门放在平移后的范围里、地面上方。原来的门 (126.1, 5.0) 在地面以下。 进场检查里进场 1.5 秒左右挨的那一下不是落点的问题：Refight Pause 等 1 秒进 Away → Dig Pos 把自己挪到人的 x ±4 格（夹在 Dig Min X 和 Dig Max X 之间）→ Dig Out Antic 地面震 0.9 秒 → Dig Out 1 从沙里钻出来（sand_burst_effect_out）。这是它原版的开场招，追着人打，门挪到哪都一样（挪到 134.6 试过，一样 1.5 秒），门不动。",
         "health": {
           "Coral Warrior Grey": 1000
@@ -4503,7 +4509,8 @@
         "scene": "Bay_Island_Pillars"
       },
       "arena": {
-        "$comment": "【草稿，未实测】正式的击杀战在大石柱群顶上的鸟巢（Boss Scene/Bay Gull Huge，hp 1000，不是特殊死亡，靠 bosses 的 OnDeath 判胜，不写 end）。酒馆那场是驱赶战（血量掉到 700 以下或第一次被打晕就飞走，hasSpecialDeath），不在这一条里。开战：默认动画是 Rest，Control 的 Init 走 REST 进 Rest，每帧看 Wake Range（x 101.9–116.4，y 174.1–186.2），人进来或挨打就 Wake Antic → Wake → Roar Antic → Constrain Hero? → Roar（标题卡 BAY_GULL_BOSS，人被夹在 x 99–117.5 两秒）→ Battle Start（RipAndShred）。没有重打分支（每次都是同一段 3 秒左右的醒来吼叫）。门：鸟巢平台的地形 Boss Scene/nest/terrain collider 是 x 98.8–118.1、顶面 y 174.0（离线射线核对），门放在平台左侧 (103.0, 175.5)、在 Wake Range 里、离鸟 (109.8, 175.1) 约 6.8 格，朝右。playerBounds 是建议：平台两侧外面一直掉到海面（x 97 / 119 往下没有地形，海面 y≈5.4，咸水），人低于 y 143 时鸟会飞回巢等人，等于要从海里重新爬 170 格；左右墙正好卡在平台边。实测觉得不需要就删掉。",
+        "fallRespawnY": 155.0,
+        "$comment": "【草稿，未实测】正式的击杀战在大石柱群顶上的鸟巢（Boss Scene/Bay Gull Huge，hp 1000，不是特殊死亡，靠 bosses 的 OnDeath 判胜，不写 end）。酒馆那场是驱赶战（血量掉到 700 以下或第一次被打晕就飞走，hasSpecialDeath），不在这一条里。开战：默认动画是 Rest，Control 的 Init 走 REST 进 Rest，每帧看 Wake Range（x 101.9–116.4，y 174.1–186.2），人进来或挨打就 Wake Antic → Wake → Roar Antic → Constrain Hero? → Roar（标题卡 BAY_GULL_BOSS，人被夹在 x 99–117.5 两秒）→ Battle Start（RipAndShred）。没有重打分支（每次都是同一段 3 秒左右的醒来吼叫）。门：鸟巢平台的地形 Boss Scene/nest/terrain collider 是 x 98.8–118.1、顶面 y 174.0（离线射线核对），门放在平台左侧 (103.0, 175.5)、在 Wake Range 里、离鸟 (109.8, 175.1) 约 6.8 格，朝右。鸟巢两侧保留原场景的开放空间，方便追击飞出平台的 Boss。玩家低于 y 143 时，鸟会飞回巢等人。",
         "door": [
           103,
           175.5
@@ -4513,13 +4520,7 @@
           "path": "Boss Scene/Bay Gull Huge",
           "fsm": "Control",
           "state": "Rest"
-        },
-        "playerBounds": [
-          98.8,
-          160,
-          118.1,
-          200
-        ]
+        }
       },
       "bossObjects": [
         "Bay Gull Huge"
