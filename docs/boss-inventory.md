@@ -33,10 +33,10 @@
 | `allowScenes` | 战斗中允许切去的场景（多场景的 Boss 战）。切到别的场景都改道回大厅，记作放弃。目前表里没有 Boss 用到它 |
 | `arena` | **神居场地**：入场门位置 `door`、朝向 `face`、加载时补丁 `patch`、特殊结局 `end`、进场步骤 `enter`、不关的交互物体 `keep`、挑战位 `challenge`、开战判定 `wake`（可写离开时的事件 `via`）、这一场不加载的附加场景 `noAdditive`。见 [`arena.md`](arena.md) 第 2 节 |
 | `journal`, `statueArt` | 只给长廊雕像找立绘用，不参与判胜 |
-| `music.cue` | 开战时原版发出的 `MusicCue` 名，缺省取 `music.replace` 第一项。只供「神居」「全部」判断万神殿下一场能否续播。没有可靠开场曲名的战斗留空（如机枢舞者自行播放音乐），不把上一场音乐带进去。 |
+| `music.cue` | 开战时原版发出的 `MusicCue` 名，缺省取 `music.replace` 第一项。只供「神居」判断万神殿下一场能否续播（「全部」下只在两场专属曲之间用）。没有可靠开场曲名的战斗留空（如机枢舞者自行播放音乐），不把上一场音乐带进去。 |
 | `music.afterWaves` | 波次战会先放同一首曲子，Boss 出场又停乐、重放时填 `true`。续播等到 Boss 自己发曲再交还控制。 |
 | `music.replace` | 神居战斗曲（像前作神居的“神与荣耀”）：这一场里放到这些原版 MusicCue（按名字，针姬的 `Boss Strive`、沙克拉和加蒙德与扎扎的 `Enemy Battle Mid`）时换成 `music/godhome.mp3`。设置 `Audio.BossMusic`（游戏“声音”设置里的“神居战斗音乐”）是神居（默认）或全部时换，原版时不换。见 `GodhomeMusic.cs` |
-| `music.own` | `true` = 这个 Boss 有自己专属的战斗曲（0.14.0 第 31 轮普查标的 15 个，例如蕾丝的 `LaceBattle`）。`Audio.BossMusic` 是全部时，没标的 Boss 开打前、打的时候放的有声音的曲子都换成神居战斗曲，标了的照放原版。借用别的 Boss 曲子的（监工兄弟、原初罪者、噬钟者）和放区域曲的不算 |
+| `music.own` | `true` = 这个 Boss 有自己专属的战斗曲（例如蕾丝的 `LaceBattle`，机枢舞者自己放的那首）。`Audio.BossMusic` 是全部时，没标的 Boss 照前作神居的做法放神居战斗曲：进场就起播，场地、Boss 要换的曲子和音乐快照都不放行，万神殿里打赢、转场、进下一场一直接着放（`GodhomeMusic.Arena.cs`）；标了的照放原版。借用别的 Boss 曲子的（监工兄弟、原初罪者、噬钟者）和放区域曲的不算 |
 | `debug.kill` | **只在调试自检里用**：对没有血量组件的 Boss 的“击杀”步骤 |
 | `debug.timeout / killInterval` | 自检这个 Boss 最多等几秒（默认用配置 `Debug.SelfTestStepTimeout`）；一击打空后隔几秒再打下一击（默认 5，让倒地 / 换阶段演出走完） |
 | `debug.titleWindow` | 自检时检查 Boss 现身并弹名的时间，填进场后的 `[最早秒数, 最晚秒数]`，范围 0 至 20 秒。 |

@@ -21,10 +21,10 @@ namespace Godhome;
 /// （原版 MusicCue 的名字）。只在神居的战斗里（ModeController 的 ToFight / Fight / Won）、这一场的场景里换。
 /// 设置 Audio.BossMusic（游戏“声音”设置里的一行）：
 /// - 神居（Godhome，默认）：只换 music.replace 里的；
-/// - 全部（AllBosses，0.14.0）：另外，没有专属战斗曲（music.own）的 Boss，开打前、打的时候放的有声音的曲子也都换（赢了以后不换，
-///   Boss 在结尾换回场景音乐照原版）；
+/// - 全部（AllBosses）：另外，没有专属战斗曲（music.own）的 Boss 整场都放神居战斗曲，做法照前作神居（GodhomeMusic.Arena.cs）：
+///   音乐归场地管，进场就起播，打赢、转场都不断，下一场接着放。有专属曲的 Boss 和“神居”一样走下面这套；
 /// - 原版（Original）：都不换。
-/// 万神殿里用前两种设置时，下一场开战曲相同就越过退场和进场的临时停乐，保持播放位置。
+/// 万神殿里用“神居”时，以及“全部”下两场专属曲相同的，下一场开战曲相同就越过退场和进场的临时停乐，保持播放位置。
 /// 战斗中（暂停菜单里）改设置，正在放的曲子马上换过去。
 ///
 /// 做法：AudioManager.ApplyMusicCue 的前缀把要放的 MusicCue 换成我们做的一份（主声道放这首曲子）。
@@ -39,7 +39,7 @@ namespace Godhome;
 /// - 混音快照：Boss 已经换过音乐快照（这一场、这个场景）就挡；Boss 没换过就照放（原版里也是场景的快照留到最后）。
 /// 只认场景管理器进场时那一次调用（看调用栈）。万神殿续播另行处理进场时的临时换曲和静音。
 /// </summary>
-internal static class GodhomeMusic
+internal static partial class GodhomeMusic
 {
     internal const string FileName = "godhome.mp3";
 
@@ -55,9 +55,8 @@ internal static class GodhomeMusic
     private static AudioClip? clip;
     private static string loadNote = "";
 
-    /// <summary>替身（所有要换的原曲共用这一份）和最近一次换掉的原曲（设置改回原版时放回它）。</summary>
+    /// <summary>替身（所有要换的原曲共用这一份）。</summary>
     private static MusicCue? swap;
-    private static MusicCue? swappedFrom;
 
     private static bool IsSwap(MusicCue? cue) => cue != null && swap != null && ReferenceEquals(cue, swap);
 
@@ -218,6 +217,7 @@ internal static class GodhomeMusic
             fightCueScene = "";
             fightSnapshot = null;
             fightSnapshotScene = "";
+            ForgetWanted();
         }
         return true;
     }
@@ -319,7 +319,7 @@ internal static class GodhomeMusic
         try
         {
             PantheonRun? run = mc.Run;
-            if (run == null || run.IsLast || run.RestNext || Mode == BossMusicMode.Original)
+            if (run == null || run.IsLast || run.RestNext || Mode == BossMusicMode.Original || ArenaPlays(run.Current))
             {
                 return;
             }
@@ -367,8 +367,7 @@ internal static class GodhomeMusic
         try
         {
             ModeController? mc = ModeController.Instance;
-            // 单场也要看：换成 Action Only 声道的 Boss，单场里神居曲一样会没声音（续播只在万神殿里，Continuing 自己会看 Run）。
-            if (mc == null || mc.State is not (LoomState.ToFight or LoomState.Fight or LoomState.Won) || snapshot == null)
+            if (ours || mc == null || !mc.InMode || snapshot == null)
             {
                 return true;
             }
@@ -377,6 +376,16 @@ internal static class GodhomeMusic
             {
                 return true;
             }
+            if (ArenaOwns(am))
+            {
+                return !HoldTransition(snapshot);
+            }
+            // 单场也要看：换成 Action Only 声道的 Boss，单场里神居曲一样会没声音（续播只在万神殿里，Continuing 自己会看 Run）。
+            if (mc.State is not (LoomState.ToFight or LoomState.Fight or LoomState.Won))
+            {
+                return true;
+            }
+            NoteTransition(snapshot);
             if ((snapshot.name is "Silent" or "Sub Area") && Continuing(am))
             {
                 return false;
@@ -407,16 +416,16 @@ internal static class GodhomeMusic
 
     /// <summary>
     /// 离场或模式重置时：替身没在放就销毁，也不再记着换掉的原曲（避免跨场钉住原场景的 MusicCue/AudioClip，
-    /// 或在卸载后泄漏 DontUnloadUnusedAsset 实例）。正在放的留着（设置改回原版时还要放回原曲）。
+    /// 或在卸载后泄漏 DontUnloadUnusedAsset 实例）。正在放的留着，下一个房间换曲以后再说。
     /// </summary>
     internal static void ReleaseSwaps()
     {
         continuing = null;
         actionOnly = null;
+        ForgetWanted();
         if (swap == null)
         {
             swap = null;
-            swappedFrom = null;
             return;
         }
         if (IsSwap(GameManager.UnsafeInstance?.AudioManager?.CurrentMusicCue))
@@ -425,11 +434,17 @@ internal static class GodhomeMusic
         }
         UnityEngine.Object.Destroy(swap);
         swap = null;
-        swappedFrom = null;
     }
 
     /// <summary>原曲的替身：主声道放神居战斗曲，快照跟着最近换掉的原曲（AudioManager.ApplyMusicCue 不换快照，换快照的是 FSM 自己）。</summary>
     private static MusicCue SwapFor(MusicCue original)
+    {
+        MusicCue s = EnsureSwap();
+        CueSnapshot(s) = original.Snapshot;
+        return s;
+    }
+
+    private static MusicCue EnsureSwap()
     {
         if (swap == null)
         {
@@ -441,8 +456,6 @@ internal static class GodhomeMusic
             ChannelInfos(swap) = new[] { main };
             CueEventName(swap) = "Godhome";
         }
-        CueSnapshot(swap) = original.Snapshot;
-        swappedFrom = original;
         return swap;
     }
 
@@ -462,7 +475,16 @@ internal static class GodhomeMusic
     {
         try
         {
-            if (musicCue == null || AudioManager.BlockAudioChange || !InFight(out BossDef boss, out bool won))
+            if (ours || musicCue == null || AudioManager.BlockAudioChange)
+            {
+                return true;
+            }
+            if (ArenaOwns(am))
+            {
+                HoldCue(musicCue);
+                return false;
+            }
+            if (!InFight(out BossDef boss, out bool won))
             {
                 return true;
             }
@@ -482,16 +504,16 @@ internal static class GodhomeMusic
                 return true;
             }
             bool fromScene = CalledBy(typeof(CustomSceneManager));
+            if (!won && !reapplying)
+            {
+                NoteCue(resolved, fromScene);
+            }
 
             if (carry && (fromScene || resolved == null || resolved.name != boss.MusicStart
                 || boss.MusicAfterWaves && CalledBy(typeof(BattleScene))))
             {
                 // 新场景先放背景乐，Boss 吼叫前还可能发 None。等实际战斗曲到来再交还原版。
-                // 期间从暂停菜单切回原版时，应恢复新场景的音乐。
-                if (resolved != null && IsSwap(am.CurrentMusicCue))
-                {
-                    swappedFrom = resolved;
-                }
+                // 期间从暂停菜单切回原版时，恢复的是上面记下的新场景的音乐（NoteCue）。
                 return false;
             }
             if (carry)
@@ -562,7 +584,16 @@ internal static class GodhomeMusic
     {
         try
         {
-            if (snapshot == null || !InFight(out _, out bool won))
+            if (ours || reapplying || snapshot == null)
+            {
+                return true;
+            }
+            if (ArenaOwns(am))
+            {
+                NoteSnapshot(snapshot, CalledBy(typeof(CustomSceneManager)));
+                return false;
+            }
+            if (!InFight(out _, out bool won))
             {
                 return true;
             }
@@ -582,6 +613,7 @@ internal static class GodhomeMusic
                 GodhomePlugin.Log.LogInfo($"[Godhome] 音乐快照 / music snapshot: 场景的 {snapshot.name} 晚于 Boss 的 {fightSnapshot.name}，挡掉 / the scene's snapshot came after the boss's; blocked");
                 return false;
             }
+            NoteSnapshot(snapshot, fromScene);
             GodhomePlugin.Log.LogInfo($"[Godhome] 音乐快照 / music snapshot: {snapshot.name} 延迟 / delay {delayTime:0.##}s{(fromScene ? "（场景 / scene）" : "")}");
             if (!fromScene)
             {
@@ -610,6 +642,16 @@ internal static class GodhomeMusic
             {
                 return;
             }
+            if (ArenaPlays(boss))
+            {
+                // “全部”：由场地起播（ArenaTick）。
+                return;
+            }
+            if (arenaSerial == ModeController.Instance!.FightSerial)
+            {
+                ArenaHandBack(am);
+                return;
+            }
             MusicCue? cur = am.CurrentMusicCue;
             if (cur == null)
             {
@@ -618,7 +660,7 @@ internal static class GodhomeMusic
             if (IsSwap(cur))
             {
                 // 正在放替身：新的设置下这首原曲不该换了（改成原版，或从全部改成神居而这首不在表里），放回原曲。
-                MusicCue? from = swappedFrom;
+                MusicCue? from = wantedCue;
                 if (from != null && !WantsSwap(boss, from, won))
                 {
                     GodhomePlugin.Log.LogInfo($"[Godhome] 音乐 / music: 设置改成 {Mode}，换回 {from.name} / setting switched to {Mode}, back to {from.name}");

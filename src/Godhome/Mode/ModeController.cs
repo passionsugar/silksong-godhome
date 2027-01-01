@@ -600,6 +600,8 @@ internal sealed class ModeController : MonoBehaviour
         {
             MarkAssisted("CheatManager.Invincibility");
         }
+        // 放在暂停判断前面：在暂停菜单里改“神居战斗音乐”，马上听得到。
+        GodhomeMusic.ArenaTick(this);
 
         // 暂停菜单开着：时间停了（timeScale 0），游戏的转场协程在暂停中开始会一直卡在淡出计时上
         // （GameManager.BeginSceneTransitionRoutine 用 Time.deltaTime 数 0.34 秒）。暂停期间什么都不做，

@@ -52,7 +52,7 @@ Windows 版游戏里，圣所也放前作的连战转场，这一小段素材随
 走到 Boss 雕像或万神殿的门前按交互（上），选一档难度开打。
 第五个万神殿要先通关前四个才开。万神殿的第三种束缚是工具还是纹章，在游戏“游戏”设置的“第三种束缚”里选。
 针姬、沙克拉、加蒙德与扎扎在神居里放神居战斗曲。游戏“声音”设置的“神居战斗音乐”可以改成“全部”（没有专属战斗曲的 Boss 都放神居战斗曲），或者“原版”。
-在「神居」和「全部」方案下，万神殿相邻两场使用同一首战斗曲时会连续播放，经过休息点时除外。
+选「全部」时和前作神居一样，一进场就起播，万神殿里打赢、换场都不断，直到遇上有专属曲的 Boss 或到了休息点。
 出了问题（例如需要重新读档、场地出错）时，屏幕下方会出现提示框，几秒后自己消失。
 
 【卸载】
@@ -133,7 +133,8 @@ The fifth pantheon unlocks after clearing the first four. Whether the third pant
 tools or your crest is set by "Third Binding" in the game's Game settings.
 Pinstress, Shakra, and Garmond & Zaza fight to a Godhome battle track. "Godhome Battle Music"
 in the game's Sound settings can be set to "All" (every boss without a theme of its own gets the track)
-or to "Original". With "Godhome" and "All", the same track keeps playing across consecutive pantheon fights unless there is a rest stop.
+or to "Original". With "All" it starts as you enter the arena and plays on through wins and transitions in a
+pantheon, until a boss with its own theme or a rest stop.
 When something goes wrong (for example a reload is needed, or an arena failed), a notice box appears
 at the bottom of the screen for a few seconds.
 

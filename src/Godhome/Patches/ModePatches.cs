@@ -423,6 +423,10 @@ internal static class ReturnToMainMenuPatch
         {
             GodhomePlugin.Instance.LeavingToTitle = true;
         }
+        if (ModeController.Instance is { } mode)
+        {
+            GodhomeMusic.LetGo(mode);
+        }
         if (willSave && (SaveGuard.BlockAll || (SaveGuard.Active && !SaveGuard.CanSwapInCleanly(__instance))))
         {
             GodhomePlugin.Log.LogWarning("[Godhome] 存档被拦下或快照状态异常，退出到标题时不存档 / saves are blocked or snapshot unusable; quitting to the title without saving");
@@ -473,6 +477,7 @@ internal static class ReturnToMainMenuWatcher
                 else
                 {
                     GodhomePlugin.Instance.RestoreBackupIfAbortedQuit(gm);
+                    GodhomeMusic.TakeBack();
                 }
             }
         }

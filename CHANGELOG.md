@@ -2,6 +2,18 @@
 
 Newest first. Release archives and full notes: https://github.com/passionsugar/silksong-godhome/releases
 
+## 0.28.5 (2027-01-02)
+
+With the Godhome battle music set to All, the track now plays straight through as in Hollow Knight's Godhome. The in-game texts were rewritten too (PR #37 by Nanagokyuu). Saves need no changes.
+
+- **Battle music set to All: no more stopping and starting.** The music starts as you enter the arena and carries on when you win and move to the next fight. Before, it usually waited for the boss's roar, stopped when you won and often started over at the next boss. It still changes at a boss with its own theme, at a rest stop and back in the hall. Godhome (the default) and Original work as before.
+- **Rewritten texts in Chinese and English (PR #37 by Nanagokyuu).** Messages and the descriptions of difficulties, bindings and pantheons are shorter and more direct.
+
+「神居战斗音乐」选「全部」时，音乐改成像前作神居那样一直放。界面文案也重新写过（PR #37，Nanagokyuu）。存档不用动。
+
+- **选「全部」时，音乐不再断断续续。** 一进场就开始放，打赢、换到下一场都接着放。以前多半要等 Boss 吼完才响，打赢就停，到下一场常常又从头放。遇到有专属曲的 Boss、到了休息点、回到大厅，还是会换。「神居」（默认）和「原版」没有变。
+- **中英文文案重新写过（PR #37，Nanagokyuu）。** 提示，还有难度、束缚、万神殿的说明，都更短、更直接。
+
 ## 0.28.4 (2027-01-01)
 
 Fixes Disgraced Chef Lugoli flying out of the arena, and changes the license from MIT to MPL 2.0. Saves need no changes.

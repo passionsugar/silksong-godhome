@@ -362,3 +362,29 @@
   - 前作 FSM 调 `GameManager.SaveGame`（参数个数不对）、`ClearMPSendEvents`。
 - **没有实机看过的**：休息点里不预加载（复审的修复，只编译过；休息点房间里本来就很少有预加载）；关上的两扇门按上键没反应（日志核对过关掉了，没去按）；p5 真的开了以后从 `top2` 走上屋顶（巡视里 p5 锁着，是转场过去的）；连战打赢以后门上的完成标记。
 - **前作的神居侍者、钟、奖杯台**等装饰原样留着，没有交互。
+
+## 前作神居的音乐是怎么放的（2027-01-02 查）
+
+解了前作 50 个神居战场的 FSM 和反编译代码，给“神居战斗音乐：全部”照着做（`GodhomeMusic.Arena.cs`）。
+
+**音乐归场地管，不归 Boss。** 每个战场的 `_SceneManager` 上多挂一张 FSM `gg_music_control`（共用一个模板，每个场景填自己的变量）：
+
+| 变量 | 意思 |
+|---|---|
+| `MusicCue` | 万神殿里放的曲子：`GG Normal`、`GG Sad`、`GG Elegant`、`GG Heavy`，大黄蜂和螳螂领主各有一首改编 |
+| `SkipIfNotStatue` | 是：在万神殿里什么都不做，上一场的曲子接着放 |
+| `StatueRegularMusicCue` / `StatueRemixMusicCue` | 雕像战：第一档放原曲，第二、三档有改编就放改编 |
+| `Delay` | 场景加载后等多久，多数 0.5 或 1 秒 |
+| `Wait For Event` | 等 Boss 发 `GG MUSIC` 再换，只有大黄蜂（一门）和奥罗与马托 |
+
+流程：
+
+- **万神殿**：`SkipIfNotStatue` 就停在 `Inert`。否则等 `Delay` → 切 `Silent`（0.5 秒，同时播一声转场音）→ `ApplyMusicCue` → 切回 `Normal`（0.1 秒）。
+- **雕像战**：等 `Delay` → 直接 `ApplyMusicCue` 加切快照，不淡。
+- **同一首不重放**：`AudioManager.ApplyMusicCue` 发现和正在放的是同一个 `MusicCue` 就直接返回。所以连着几场都是 `GG Normal` 时一直往下放。换成别的再换回来是从头放。
+- **Boss 让路**：看了格鲁兹之母、大黄蜂、粪虫骑士、奥罗四个 Boss 的 FSM，吼完换曲、切快照的动作都排在 `GGCheckIfBossScene` 后面，在神居里走不到，或者改成发 `GG MUSIC`。场景里 Boss 的死亡特效也没有挂静音快照。所以打赢、转场都不断。
+- 休息点（`GG_Spa`）、前厅、手办屋放 `GGAtrium`。
+
+怎么解的：前作的 `level*` 文件没有类型树，PlayMaker 的版本也旧一点。拿丝之歌场景包里 `PlayMakerFSM` 的类型树，去掉前作没有的四个字段（`outVariableIndices`、`OutputEvents`、`ResetVariablesOnEnable`、`FsmTransition.linkTarget`）就能直接读。
+
+我们和前作不同的地方：只有一首神居战斗曲，没有按 Boss 分的几个版本，也不播那一声转场音（前作的连战转场自己有铃声）。有专属曲的 Boss 照原版放，打完到下一场起播之间是静的。

@@ -2111,6 +2111,10 @@
       "entry": {
         "scene": "Cog_Dancers"
       },
+      "music": {
+        "$comment": "专属曲由 Dancer Control 的 Music Control 自己放（不经过 MusicCue）：音乐设成“全部”也不换，不然两首叠在一起。",
+        "own": true
+      },
       "arena": {
         "patch": [
           {
